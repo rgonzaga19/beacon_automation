@@ -2403,8 +2403,8 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
             patient_representative_name = pdf_data.get("sigOverPrintedNameOfAuthRep")
             pdf_data["signatureOverPrintedNameOfAuthHCIRep"] = name
             pdf_data["officialCapacityDesignation"] = designation
-            # CF2 PDF dateSigned uses local-date-at-16:00Z, not the
-            # previous-day UTC-midnight format used by other CF2 dates.
+            # Represent Philippine local midnight so the PDF displays the
+            # latest treatment date without advancing to the next day.
             pdf_data["dateSigned"] = cf2_api.to_date_signed_iso(last_treatment)
             if "sigOverPrintedNameOfAuthRep" in pdf_data:
                 pdf_data["sigOverPrintedNameOfAuthRep"] = patient_representative_name

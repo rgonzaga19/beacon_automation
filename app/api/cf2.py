@@ -1279,17 +1279,13 @@ def add_doctor(
 
 def to_date_signed_iso(local_date):
     """
-    NewPdfClaimFormTwo's dateSigned field uses yet another date
-    convention from the rest of this codebase - confirmed via HAR:
-    local date 07-01-2026 was sent as dateSigned="2026-07-01T16:00:00Z".
-    That's the SAME calendar day (unlike to_utc_midnight_iso, which
-    shifts back a day), at 16:00 UTC, with a bare "Z" and no
-    milliseconds (unlike to_utc_midnight_iso/to_utc_noon_iso's
-    ".000Z"). Accepts a date or datetime; returns that exact string
-    format.
+    NewPdfClaimFormTwo renders dateSigned in Philippine local time.
+    Represent local midnight using the previous UTC day at 16:00, so
+    the PDF displays the requested calendar date. Keep the bare "Z"
+    format captured for this endpoint (without milliseconds).
     """
     d = local_date.date() if hasattr(local_date, "date") else local_date
-    return d.strftime("%Y-%m-%dT16:00:00Z")
+    return (d - timedelta(days=1)).strftime("%Y-%m-%dT16:00:00Z")
 
 
 def get_cf2_pdf_details(claim_id, client_id):
