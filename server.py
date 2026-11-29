@@ -2238,7 +2238,9 @@ def _beacon_local_datetime(value):
 def get_finalize_claim_edit_data(transmittal_id, claim_id):
     user = current_user()
     user_settings = get_or_create_user_settings(user)
-    saved_account_receivable = (user_settings.cf4_settings or {}).get("account_receivable") or {}
+    user_cf4_settings = user_settings.cf4_settings or {}
+    saved_account_receivable = user_cf4_settings.get("account_receivable") or {}
+    saved_pdf_dates = user_cf4_settings.get("cf2_pdf_date_signed_by_claim") or {}
     beacon_settings, auth_key = _beacon_edit_settings(user)
     try:
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
@@ -2247,14 +2249,6 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
             cf2 = cf2_api.get_cf2(claim_id) or {}
             cf2_pdf = cf2_api.get_cf2_pdf_details(claim_id, cf2_api.get_client_id()) or {}
             signatories = cf2_api.get_esoa_signatories(claim_id) or {}
-            session_dates = [
-                parsed for procedure in (beacon_api.get_surgical_procedures(claim_id) or [])
-                for session in (procedure.get("sessions") or [])
-                if isinstance(session, dict)
-                for parsed in [_beacon_local_datetime(session.get("sessionDate"))]
-                if parsed is not None
-            ]
-            last_treatment = max(session_dates) if session_dates else None
             doctors = cf2_api.get_doctors(claim_id) or []
             cf4 = beacon_api.get_cf4_values(claim_id) or {}
             meds, xlso = soa_api.get_charges(claim_id)
@@ -2274,6 +2268,10 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "order": order.get("order") or "",
             })
         apr_date = _beacon_local_datetime(cf2.get("aprDate"))
+        cf2_pdf_date_signed = _beacon_local_datetime(cf2_pdf.get("dateSigned"))
+        cached_pdf_date_text = str(saved_pdf_dates.get(str(claim_id)) or "").strip()
+        cached_pdf_date_signed = _beacon_local_datetime(cached_pdf_date_text) if cached_pdf_date_text else None
+        account_receivable_date_signed = cf2_pdf_date_signed or cached_pdf_date_signed
         return jsonify({
             "transmittal_number": transmittal.get("transmittalNumber") or "",
             "claim_series": claim_row.get("claimSeriesLhio") or "",
@@ -2288,7 +2286,9 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "name": cf2_pdf.get("signatureOverPrintedNameOfAuthHCIRep") or signatories.get("preparedBy") or "",
                 "designation": cf2_pdf.get("officialCapacityDesignation") or saved_account_receivable.get("designation") or "",
                 "number": signatories.get("adminContactNo") or "",
-                "date_signed": last_treatment.strftime("%Y-%m-%d") if last_treatment else "",
+                # Beacon can omit dateSigned from GetCf2PdfDetails. Use the
+                # per-claim value entered in Edit Claims after PDF verification.
+                "date_signed": account_receivable_date_signed.strftime("%Y-%m-%d") if account_receivable_date_signed else "",
             },
             "access_patient_records": {
                 "consent_type_code": str(cf2.get("aprConsentTypeCode") or "1"),
@@ -2380,22 +2380,21 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
     number = str(data.get("number") or "").strip()
     try:
         user = current_user()
+        user_settings = get_or_create_user_settings(user)
+        settings = dict(user_settings.cf4_settings or {})
+        cached_pdf_dates = dict(settings.get("cf2_pdf_date_signed_by_claim") or {})
+        use_last_treatment_date = data.get("date_mode") == "last_treatment"
+        submitted_date_text = str(data.get("date_signed") or "").strip()
+        submitted_date = (
+            datetime.strptime(submitted_date_text, "%Y-%m-%d").date()
+            if submitted_date_text else None
+        )
+        cached_date_text = str(cached_pdf_dates.get(str(claim_id)) or "").strip()
+        cached_date_signed = _beacon_local_datetime(cached_date_text) if cached_date_text else None
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
             _require_draft_claim(transmittal_id, claim_id)
-
-            procedures = beacon_api.get_surgical_procedures(claim_id) or []
-            session_dates = [
-                parsed for procedure in procedures
-                for session in (procedure.get("sessions") or [])
-                if isinstance(session, dict)
-                for parsed in [_beacon_local_datetime(session.get("sessionDate"))]
-                if parsed is not None
-            ]
-            if not session_dates:
-                raise RuntimeError("No CF2 treatment session date was found for this claim.")
-            last_treatment = max(session_dates).date()
 
             pdf_data = cf2_api.get_cf2_pdf_details(claim_id, cf2_api.get_client_id())
             if not isinstance(pdf_data, dict) or not pdf_data:
@@ -2403,12 +2402,37 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
             patient_representative_name = pdf_data.get("sigOverPrintedNameOfAuthRep")
             pdf_data["signatureOverPrintedNameOfAuthHCIRep"] = name
             pdf_data["officialCapacityDesignation"] = designation
-            # Represent Philippine local midnight so the PDF displays the
-            # latest treatment date without advancing to the next day.
-            pdf_data["dateSigned"] = cf2_api.to_date_signed_iso(last_treatment)
+            if use_last_treatment_date:
+                procedures = beacon_api.get_surgical_procedures(claim_id) or []
+                session_dates = [
+                    parsed for procedure in procedures
+                    for session in (procedure.get("sessions") or [])
+                    if isinstance(session, dict)
+                    for parsed in [_beacon_local_datetime(session.get("sessionDate"))]
+                    if parsed is not None
+                ]
+                if not session_dates:
+                    raise RuntimeError("No CF2 treatment session date was found for this claim.")
+                pdf_date_signed = max(session_dates).date()
+            else:
+                pdf_date_signed = (
+                    submitted_date
+                    or _beacon_local_datetime(pdf_data.get("dateSigned"))
+                    or cached_date_signed
+                )
+            if pdf_date_signed is None:
+                raise RuntimeError(
+                    "Enter the date shown in the CF2 PDF. Beacon did not return its saved date."
+                )
+            pdf_data["dateSigned"] = cf2_api.to_date_signed_iso(pdf_date_signed)
             if "sigOverPrintedNameOfAuthRep" in pdf_data:
                 pdf_data["sigOverPrintedNameOfAuthRep"] = patient_representative_name
             cf2_api.new_pdf_claim_form_two(claim_id, pdf_data)
+
+            cached_pdf_dates[str(claim_id)] = pdf_date_signed.strftime("%Y-%m-%d")
+            settings["cf2_pdf_date_signed_by_claim"] = cached_pdf_dates
+            user_settings.cf4_settings = settings
+            db.session.commit()
 
             signatories = cf2_api.get_esoa_signatories(claim_id)
             if not isinstance(signatories, dict) or signatories.get("id") is None:
@@ -2422,6 +2446,8 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
         return jsonify({"saved": True})
     except (ValueError, LookupError) as exc:
         return jsonify({"error": str(exc)}), 400
+    except RuntimeError as exc:
+        return jsonify({"error": str(exc)}), 409
     except Exception as exc:
         logger.error(f"Finalize Claims account receivable save failed for claim {claim_id}: {exc}")
         return jsonify({"error": "Beacon could not save the account receivable details."}), 502

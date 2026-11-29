@@ -826,6 +826,7 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
         name: document.getElementById("editReceivableName").value.trim(),
         designation: document.getElementById("editReceivableDesignation").value.trim(),
         number: document.getElementById("editReceivableNumber").value.trim(),
+        date_signed: document.getElementById("editReceivableDateSigned").value,
       },
       doctor: {
         doctor_id: document.getElementById("editDoctorSelect").value,
@@ -1564,7 +1565,7 @@ async function runChangeArAll() {
       try {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/receivable`, {
           method: "POST",
-          body: JSON.stringify(saved),
+          body: JSON.stringify({ ...saved, date_mode: "last_treatment" }),
         });
         setBeaconMessage(row, "Account Receivable and CF2 PDF Date Signed updated.");
         updated += 1;
@@ -1591,7 +1592,7 @@ function showChangeArAllConfirm(claimCount, onConfirm) {
     <div class="modal-overlay">
       <div class="modal-box">
         <h3>Confirm Batch Account Receivable Update</h3>
-        <p>Apply the saved CF2 Account Receivable name, designation, and contact number to ${claimCount} draft claim${claimCount === 1 ? "" : "s"}? Each CF2 PDF Date Signed will use that claim's latest treatment date.</p>
+        <p>Apply the saved CF2 Account Receivable name, designation, and contact number to ${claimCount} draft claim${claimCount === 1 ? "" : "s"}? Each CF2 PDF Date Signed will be set to that claim's latest treatment date.</p>
         <div class="modal-actions">
           <button class="cyber-btn" id="changeArAllCancelBtn" type="button">CANCEL</button>
           <button class="cyber-btn danger" id="changeArAllConfirmBtn" type="button">YES, UPDATE BATCH</button>
