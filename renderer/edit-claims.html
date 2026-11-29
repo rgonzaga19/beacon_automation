@@ -117,7 +117,17 @@
     .editor-section[hidden] { display:none; }
     .editor-section h3 { display:flex; align-items:center; gap:9px; margin:0 0 15px; padding-bottom:10px; color:var(--text-pri); border-bottom:1px solid var(--border); font-size:11px; letter-spacing:.3px; text-transform:uppercase; }
     .editor-section h3::before { width:3px; height:14px; flex:none; border-radius:2px; background:var(--accent); content:""; }
+    .editor-subheading { margin:16px 0 10px; color:var(--text-pri); font-size:10px; letter-spacing:.3px; text-transform:uppercase; }
     .editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .editor-session-groups { display:grid; gap:10px; }
+    .editor-session-group { min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-dark); }
+    .editor-session-group h5 { margin:0 0 7px; color:var(--text-pri); font-size:10px; font-weight:800; }
+    .editor-session-rows { display:grid; }
+    .editor-session-row { display:grid; grid-template-columns:minmax(0,1fr) 210px; gap:16px; align-items:center; min-height:48px; border-top:1px solid var(--border); }
+    .editor-session-row label { margin:0; color:var(--text-sec); font-size:10px; font-weight:700; }
+    .editor-session-row input { box-sizing:border-box; width:100%; min-height:36px; padding:7px 10px; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); font:11px var(--font-ui); }
+    .editor-session-row input:focus { border-color:var(--accent); outline:2px solid var(--accent-soft); }
+    .editor-session-empty { margin:0; color:var(--text-sec); font-size:10px; }
     .editor-field { min-width:0; }
     .editor-field label { display:block; margin:0 0 5px; color:var(--text-sec); font-size:10px; font-weight:700; }
     .editor-field input,.editor-field select { width:100%; min-height:37px; padding:7px 10px; color:var(--text-pri); background:var(--bg-dark); border:1px solid var(--border); border-radius:var(--radius-sm); font:11px var(--font-ui); }
@@ -146,7 +156,7 @@
     .editor-note { margin:10px 0 0; color:var(--text-sec); font-size:10px; line-height:1.5; }
     .editor-warning { margin:10px 0 14px; padding:10px 12px; border:1px solid color-mix(in srgb,#f0ad4e 55%,transparent); border-radius:var(--radius-sm); background:color-mix(in srgb,#f0ad4e 10%,transparent); color:#f0c477; font-size:11px; line-height:1.5; }
     @media(max-width:700px) { .editor-overlay { padding:10px; } .editor-content { padding:16px; } .editor-tabs { flex-basis:176px; padding:14px 8px; } .editor-tab { padding:7px 8px; font-size:9px; } .editor-dialog { height:96vh; min-height:0; } .editor-header { grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:14px; } .editor-heading { grid-column:1/-1; } .editor-patient-name { font-size:19px; } .editor-claim-navigation { grid-column:1; grid-row:2; justify-self:end; } .editor-close { grid-column:2; grid-row:2; } .editor-date-card { min-width:118px; } }
-    @media(max-width:420px) { .editor-grid { grid-template-columns:1fr; gap:9px; } .editor-section { padding:13px; } }
+    @media(max-width:420px) { .editor-grid { grid-template-columns:1fr; gap:9px; } .editor-section { padding:13px; } .editor-session-row { grid-template-columns:minmax(0,1fr) 140px; gap:8px; } .editor-session-group { padding:9px; } }
     @media(max-width:620px) { .course-ward-row { grid-template-columns:1fr; } .course-ward-remove { margin-top:0; } }
     .table-wrap { overflow:auto; border:1px solid var(--border); border-radius:var(--radius-md); }
     table { width:100%; min-width:960px; border-collapse:collapse; font-size:11px; text-align:left; }
@@ -399,13 +409,15 @@
         <div class="editor-content">
         <section class="editor-section" data-editor-section="cf2">
           <h3>CF2 Admission and Discharge</h3>
-          <p class="editor-warning"><strong>Reminder:</strong> If you change the admission or discharge date here, you may also need to update the treatment session date(s) manually in Beacon. This app does not change session dates.</p>
+          <p class="editor-warning"><strong>Reminder:</strong> Admission, discharge, and CF2 treatment session dates are saved together. Review each session date before saving.</p>
           <div class="editor-grid">
             <div class="editor-field"><label for="editAdmissionDate">Admission Date</label><input id="editAdmissionDate" type="date"></div>
             <div class="editor-field"><label for="editAdmissionTime">Admission Time</label><input id="editAdmissionTime" type="time"></div>
             <div class="editor-field"><label for="editDischargeDate">Discharge Date</label><input id="editDischargeDate" type="date"></div>
             <div class="editor-field"><label for="editDischargeTime">Discharge Time</label><input id="editDischargeTime" type="time"></div>
           </div>
+          <h4 class="editor-subheading">CF2 Treatment Session Dates</h4>
+          <div id="editSessionDates" class="editor-session-groups" aria-live="polite"></div>
           <div class="editor-actions"><button class="cyber-btn icon-labeled-button" type="button" data-save-editor="cf2"><i data-lucide="save" data-icon-size="15" aria-hidden="true"></i><span data-button-label>SAVE CF2</span></button></div>
           <div class="editor-message" id="cf2EditorMessage" aria-live="polite"></div>
         </section>

@@ -2249,6 +2249,9 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
             cf2 = cf2_api.get_cf2(claim_id) or {}
             cf2_pdf = cf2_api.get_cf2_pdf_details(claim_id, cf2_api.get_client_id()) or {}
             signatories = cf2_api.get_esoa_signatories(claim_id) or {}
+            surgical_procedures = beacon_api.get_surgical_procedures(claim_id) or []
+            if not surgical_procedures and isinstance(cf2.get("surgicalProcedures"), list):
+                surgical_procedures = cf2["surgicalProcedures"]
             doctors = cf2_api.get_doctors(claim_id) or []
             cf4 = beacon_api.get_cf4_values(claim_id) or {}
             meds, xlso = soa_api.get_charges(claim_id)
@@ -2268,6 +2271,22 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "order": order.get("order") or "",
             })
         apr_date = _beacon_local_datetime(cf2.get("aprDate"))
+        session_dates = []
+        for procedure_index, procedure in enumerate(surgical_procedures):
+            procedure_name = str(
+                procedure.get("customName") or procedure.get("name")
+                or procedure.get("surgicalProcedure") or "Procedure"
+            ).strip()
+            for session_index, session in enumerate(procedure.get("sessions") or []):
+                raw_session_date = str(session.get("sessionDate") or "").strip()
+                session_date = _beacon_local_datetime(raw_session_date.split("T", 1)[0]) if raw_session_date else None
+                session_dates.append({
+                    "procedure_index": procedure_index,
+                    "session_index": session_index,
+                    "session_number": session.get("sessionNumber") or session_index + 1,
+                    "procedure_name": procedure_name,
+                    "date": session_date.strftime("%Y-%m-%d") if session_date else "",
+                })
         cf2_pdf_date_signed = _beacon_local_datetime(cf2_pdf.get("dateSigned"))
         cached_pdf_date_text = str(saved_pdf_dates.get(str(claim_id)) or "").strip()
         cached_pdf_date_signed = _beacon_local_datetime(cached_pdf_date_text) if cached_pdf_date_text else None
@@ -2281,6 +2300,7 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "admission_time": admission.strftime("%H:%M") if admission else "",
                 "discharge_date": discharge.strftime("%Y-%m-%d") if discharge else "",
                 "discharge_time": discharge.strftime("%H:%M") if discharge else "",
+                "session_dates": session_dates,
             },
             "account_receivable": {
                 "name": cf2_pdf.get("signatureOverPrintedNameOfAuthHCIRep") or signatories.get("preparedBy") or "",
@@ -2339,6 +2359,9 @@ def save_finalize_claim_cf2(transmittal_id, claim_id):
         discharge_time = datetime.strptime(str(data.get("discharge_time") or ""), "%H:%M").time()
         if datetime.combine(discharge_date, discharge_time) < datetime.combine(admission_date, admission_time):
             return jsonify({"error": "Discharge date and time must be after admission."}), 400
+        submitted_session_dates = data.get("session_dates")
+        if not isinstance(submitted_session_dates, list):
+            return jsonify({"error": "Session dates must be submitted as a list."}), 400
 
         user = current_user()
         beacon_settings, auth_key = _beacon_edit_settings(user)
@@ -2348,6 +2371,45 @@ def save_finalize_claim_cf2(transmittal_id, claim_id):
             cf2 = cf2_api.get_cf2(claim_id)
             if not isinstance(cf2, dict) or not cf2:
                 raise RuntimeError("Beacon did not return the CF2 record.")
+            source_procedures = cf2_api.get_surgical_procedures(claim_id) or []
+            if not source_procedures and isinstance(cf2.get("surgicalProcedures"), list):
+                source_procedures = cf2["surgicalProcedures"]
+            surgical_procedures = cf2_api.build_surgical_procedures_for_cf2(
+                claim_id, procedures=source_procedures
+            )
+            expected_session_count = sum(
+                len(procedure.get("sessions") or [])
+                for procedure in surgical_procedures
+            )
+            if len(submitted_session_dates) != expected_session_count:
+                raise ValueError("The session list changed. Reload the claim and try again.")
+            updated_session_keys = set()
+            for session_update in submitted_session_dates:
+                if not isinstance(session_update, dict):
+                    raise ValueError("A session date entry is invalid.")
+                try:
+                    procedure_index = int(session_update.get("procedure_index"))
+                    session_index = int(session_update.get("session_index"))
+                except (TypeError, ValueError):
+                    raise ValueError("A session date entry is invalid.") from None
+                session_key = (procedure_index, session_index)
+                if session_key in updated_session_keys:
+                    raise ValueError("A session date was submitted more than once.")
+                if not (0 <= procedure_index < len(surgical_procedures)):
+                    raise ValueError("A session date entry is invalid.")
+                sessions = surgical_procedures[procedure_index].get("sessions") or []
+                if not (0 <= session_index < len(sessions)):
+                    raise ValueError("A session date entry is invalid.")
+                session_date_text = str(session_update.get("date") or "").strip()
+                if not session_date_text:
+                    raise ValueError("Enter a date for every CF2 treatment session.")
+                session_date = datetime.strptime(session_date_text, "%Y-%m-%d").date()
+                if session_date < admission_date or session_date > discharge_date:
+                    raise ValueError(
+                        f"Session {session_index + 1} date must be between the admission and discharge dates."
+                    )
+                sessions[session_index]["sessionDate"] = session_date.strftime("%m-%d-%Y")
+                updated_session_keys.add(session_key)
             cf2.update({
                 "admissionDate": admission_date.strftime("%m-%d-%Y"),
                 "admissionTime": format_beacon_time(admission_time),
@@ -2355,7 +2417,7 @@ def save_finalize_claim_cf2(transmittal_id, claim_id):
                 "dischargeDate": discharge_date.strftime("%m-%d-%Y"),
                 "dischargeTime": format_beacon_time(discharge_time),
                 "dischargeDateTime": cf2_api.to_utc_datetime_iso(discharge_date, discharge_time),
-                "surgicalProcedures": cf2_api.build_surgical_procedures_for_cf2(claim_id),
+                "surgicalProcedures": surgical_procedures,
             })
             cf2_api.edit_cf2(cf2)
             # A later CF4 save round-trips the full CF4 object. Drop any

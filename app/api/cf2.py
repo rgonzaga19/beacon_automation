@@ -207,10 +207,11 @@ def _date_from_value(value):
     text = str(value).strip()
     # Beacon CF1 timestamps are ISO-like (e.g. 1963-05-25T00:00:00).
     # Also accept the MM-DD-YYYY form used by the eClaims endpoint.
+    date_text = text.split("T", 1)[0]
     for candidate, fmt in (
-        (text.split("T")[0], "%Y-%m-%d"),
-        (text, "%m-%d-%Y"),
-        (text, "%m/%d/%Y"),
+        (date_text, "%Y-%m-%d"),
+        (date_text, "%m-%d-%Y"),
+        (date_text, "%m/%d/%Y"),
     ):
         try:
             return datetime.strptime(candidate, fmt).date()
@@ -718,7 +719,7 @@ def get_cf2(claim_id):
     return _get("/api/PHICCF2/GetPHICCF2ById", params={"claimId": claim_id})
 
 
-def build_surgical_procedures_for_cf2(cf2_id):
+def build_surgical_procedures_for_cf2(cf2_id, procedures=None):
     """
     Build the "surgicalProcedures" list EditPHICCF2 requires embedded
     in the CF2 record, from get_surgical_procedures()'s raw response.
@@ -744,7 +745,8 @@ def build_surgical_procedures_for_cf2(cf2_id):
     Returns [] if the claim has no surgical procedure yet (nothing to
     stitch in - fine to assign directly to cf2_record["surgicalProcedures"]).
     """
-    procedures = get_surgical_procedures(cf2_id) or []
+    if procedures is None:
+        procedures = get_surgical_procedures(cf2_id) or []
     result = []
     for procedure in procedures:
         procedure = dict(procedure)  # shallow copy, don't mutate caller's data
@@ -765,11 +767,9 @@ def build_surgical_procedures_for_cf2(cf2_id):
             }
             raw_date = session.get("sessionDate")
             if raw_date:
-                # Raw shape from GetPHICSurgicalProcedure is
-                # "YYYY-MM-DDTHH:MM:SS" (no timezone) - reformat to
-                # plain MM-DD-YYYY to match the confirmed working
-                # payload.
-                d = datetime.strptime(raw_date.split("T")[0], "%Y-%m-%d")
+                # Beacon reads can return ISO dates or MM-DD-YYYY values;
+                # EditPHICCF2 requires plain MM-DD-YYYY in its save body.
+                d = _date_from_value(raw_date)
                 session["sessionDate"] = d.strftime("%m-%d-%Y")
             sessions.append(session)
         procedure["sessions"] = sessions
@@ -876,10 +876,26 @@ def add_discharge_diagnosis_n18_5(cf2_id):
 
 def get_surgical_procedures(cf2_id):
     """[] means none exist yet - confirmed via HAR entry 46."""
-    return _get(
+    data = _get(
         "/api/PHICSurgicalProcedure/GetPHICSurgicalProcedure",
         params={"cf2Id": cf2_id},
     )
+    wrappers = ("items", "data", "procedures", "surgicalProcedures", "result", "results")
+    for _ in range(5):
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        if not isinstance(data, dict):
+            return []
+        if isinstance(data.get("sessions"), list):
+            return [data]
+        next_data = next(
+            (data.get(key) for key in wrappers if data.get(key) is not None),
+            None,
+        )
+        if next_data is None or next_data is data:
+            return []
+        data = next_data
+    return []
 
 
 def new_surgical_procedure(cf2_id, icd10_code, icd10_value, total_sessions):

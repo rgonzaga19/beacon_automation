@@ -431,6 +431,85 @@ function setInputValue(id, value) {
   document.getElementById(id).value = value == null ? "" : String(value);
 }
 
+function renderSessionDateFields(sessionDates = []) {
+  const container = document.getElementById("editSessionDates");
+  container.replaceChildren();
+  if (!sessionDates.length) {
+    const empty = document.createElement("p");
+    empty.className = "editor-session-empty";
+    empty.textContent = "No CF2 treatment sessions were returned by Beacon.";
+    container.appendChild(empty);
+    return;
+  }
+
+  const groups = new Map();
+  sessionDates.forEach((session) => {
+    const key = String(session.procedure_index);
+    if (!groups.has(key)) {
+      groups.set(key, { name: session.procedure_name || "Procedure", sessions: [] });
+    }
+    groups.get(key).sessions.push(session);
+  });
+
+  groups.forEach((group) => {
+    const section = document.createElement("section");
+    section.className = "editor-session-group";
+    const heading = document.createElement("h5");
+    heading.textContent = group.name;
+    const rows = document.createElement("div");
+    rows.className = "editor-session-rows";
+
+    group.sessions.forEach((session, index) => {
+      const row = document.createElement("div");
+      row.className = "editor-session-row";
+      const label = document.createElement("label");
+      label.textContent = `Session ${session.session_number || index + 1} date`;
+      const input = document.createElement("input");
+      input.type = "date";
+      input.value = session.date || "";
+      input.dataset.sessionDate = "true";
+      input.dataset.procedureIndex = String(session.procedure_index);
+      input.dataset.sessionIndex = String(session.session_index);
+      input.required = true;
+      input.id = `editSessionDate${session.procedure_index}_${session.session_index}`;
+      label.htmlFor = input.id;
+      row.append(label, input);
+      rows.appendChild(row);
+    });
+
+    section.append(heading, rows);
+    container.appendChild(section);
+  });
+  updateSessionDateBounds();
+}
+
+function updateSessionDateBounds() {
+  const admissionDate = document.getElementById("editAdmissionDate").value;
+  const dischargeDate = document.getElementById("editDischargeDate").value;
+  document.querySelectorAll("#editSessionDates [data-session-date]").forEach((input) => {
+    input.min = admissionDate;
+    input.max = dischargeDate;
+  });
+}
+
+function sessionDateRangeError() {
+  const admissionDate = document.getElementById("editAdmissionDate").value;
+  const dischargeDate = document.getElementById("editDischargeDate").value;
+  const inputs = Array.from(document.querySelectorAll("#editSessionDates [data-session-date]"));
+  for (let index = 0; index < inputs.length; index += 1) {
+    const value = inputs[index].value;
+    const label = inputs[index].labels?.[0]?.textContent || `Session ${index + 1}`;
+    if (!value) return `${label} needs a date.`;
+    if (admissionDate && value < admissionDate) {
+      return `${label} must be on or after the admission date.`;
+    }
+    if (dischargeDate && value > dischargeDate) {
+      return `${label} must be on or before the discharge date.`;
+    }
+  }
+  return "";
+}
+
 function formatEditorDate(value) {
   const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return match ? `${match[2]}/${match[3]}/${match[1]}` : "Not set";
@@ -457,7 +536,7 @@ function populateDoctorFields() {
 }
 
 const editorViewTitles = {
-  cf2: "Change Admission and Discharge Time",
+  cf2: "Change CF2 Dates and Times",
   receivable: "Account Receivable",
   "patient-records": "Access Patient Records",
   doctor: "Change Doctor",
@@ -515,6 +594,7 @@ async function openClaimEditor(transmittalId, claimId, view = "cf2") {
     setInputValue("editAdmissionTime", data.cf2.admission_time);
     setInputValue("editDischargeDate", data.cf2.discharge_date);
     setInputValue("editDischargeTime", data.cf2.discharge_time);
+    renderSessionDateFields(data.cf2.session_dates || []);
     updateEditorClaimContext();
     setInputValue("editReceivableName", data.account_receivable.name);
     setInputValue("editReceivableDesignation", data.account_receivable.designation);
@@ -654,6 +734,8 @@ document.querySelector(".editor-content").addEventListener("input", () => { edit
 document.querySelector(".editor-content").addEventListener("change", () => { editorDirty = true; });
 document.getElementById("editAdmissionDate").addEventListener("change", updateEditorClaimContext);
 document.getElementById("editDischargeDate").addEventListener("change", updateEditorClaimContext);
+document.getElementById("editAdmissionDate").addEventListener("change", updateSessionDateBounds);
+document.getElementById("editDischargeDate").addEventListener("change", updateSessionDateBounds);
 
 function getSelectedClaimIdsForTransmittal(transmittalId) {
   return Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"))
@@ -821,6 +903,11 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
         admission_time: document.getElementById("editAdmissionTime").value,
         discharge_date: document.getElementById("editDischargeDate").value,
         discharge_time: document.getElementById("editDischargeTime").value,
+        session_dates: Array.from(document.querySelectorAll("#editSessionDates [data-session-date]")).map((input) => ({
+          procedure_index: input.dataset.procedureIndex,
+          session_index: input.dataset.sessionIndex,
+          date: input.value,
+        })),
       },
       receivable: {
         name: document.getElementById("editReceivableName").value.trim(),
@@ -861,6 +948,13 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
       },
       course: { entries: readCourseInWardRows() },
     };
+    if (section === "cf2") {
+      const dateRangeError = sessionDateRangeError();
+      if (dateRangeError) {
+        setEditorMessage(section, dateRangeError, true);
+        return;
+      }
+    }
     button.disabled = true;
     const originalText = button.querySelector("[data-button-label]")?.textContent || button.textContent;
     setEditorButtonLabel(button, "SAVING...");

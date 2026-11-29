@@ -508,16 +508,21 @@ def get_surgical_procedures(cf2_id):
         "/api/PHICSurgicalProcedure/GetPHICSurgicalProcedure",
         params={"cf2Id": cf2_id},
     ) or []
-
-    if isinstance(data, list):
-        return data
-
-    if isinstance(data, dict):
-        for key in ("items", "data", "procedures", "surgicalProcedures"):
-            value = data.get(key)
-            if isinstance(value, list):
-                return value
-
+    wrappers = ("items", "data", "procedures", "surgicalProcedures", "result", "results")
+    for _ in range(5):
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict)]
+        if not isinstance(data, dict):
+            return []
+        if isinstance(data.get("sessions"), list):
+            return [data]
+        next_data = next(
+            (data.get(key) for key in wrappers if data.get(key) is not None),
+            None,
+        )
+        if next_data is None or next_data is data:
+            return []
+        data = next_data
     return []
 
 
