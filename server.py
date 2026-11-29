@@ -2538,6 +2538,20 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
                     preserved_pdf_fields[key] = value
             if representative_name_from_editor and not preserved_pdf_fields.get("sigOverPrintedNameOfAuthRep"):
                 preserved_pdf_fields["sigOverPrintedNameOfAuthRep"] = representative_name_from_editor
+            if consent_code == "3" and thumbmarked_by_code == "P":
+                patient_full_name = str(
+                    pdf_data_before_cf2_edit.get("patientFullname")
+                    or pdf_data_before_cf2_edit.get("patientFullName")
+                    or ""
+                ).strip()
+                if not patient_full_name:
+                    cf1_summary = cf2_api.get_cf1_summary(claim_id) or {}
+                    patient_full_name = str(cf1_summary.get("patientFullname") or "").strip()
+                if not patient_full_name:
+                    raise RuntimeError(
+                        "Beacon did not return the patient's full name for the patient thumb mark."
+                    )
+                preserved_pdf_fields["sigOverPrintedNameOfAuthRep"] = patient_full_name
             if not preserved_pdf_fields.get("dateSigned"):
                 hci_date_signed = str(data.get("hci_date_signed") or "").strip()
                 if hci_date_signed:
