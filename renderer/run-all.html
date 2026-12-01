@@ -74,6 +74,8 @@
   .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .period-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .billing-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fold-body .billing-settings-status { margin: 0 0 10px; }
+  .billing-settings-status.error { color: var(--error); }
 
   details.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
   details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; color: var(--text-pri); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
@@ -280,7 +282,7 @@
           <div class="field"><label for="claimMonth">Claim month</label><select id="claimMonth" name="claim_month"></select></div>
           <div class="field"><label for="claimYear">Claim year</label><select id="claimYear" name="claim_year"></select></div>
         </div>
-        <details class="fold" id="billingFold"><summary>Billing contact (optional)</summary><div class="fold-body"><p>Optional, as in the standalone CF2 workflow.</p><div class="billing-grid">
+        <details class="fold" id="billingFold"><summary>Billing contact (optional)</summary><div class="fold-body"><p>Prefilled with your saved CF2 account receivable details. Edit them for this run if needed.</p><p class="billing-settings-status" id="billingSettingsStatus" aria-live="polite" hidden></p><div class="billing-grid">
           <div class="field"><label for="arName">Billing contact name</label><input id="arName" name="account_receivable_name" autocomplete="name"></div>
           <div class="field"><label for="arDesignation">Designation</label><input id="arDesignation" name="account_receivable_designation" placeholder="e.g. AR STAFF"></div>
           <div class="field"><label for="arNumber">Contact number</label><input id="arNumber" name="account_receivable_number" inputmode="tel" placeholder="e.g. 09XXXXXXXXX"></div>

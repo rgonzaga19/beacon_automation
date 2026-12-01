@@ -5,6 +5,12 @@ const clearFieldsBtn = document.getElementById("clearFieldsBtn");
 const stopBtn = document.getElementById("stopBtn");
 const statusNode = document.getElementById("status");
 const errorNode = document.getElementById("error");
+const billingSettingsStatus = document.getElementById("billingSettingsStatus");
+const billingContactFields = {
+  name: document.getElementById("arName"),
+  designation: document.getElementById("arDesignation"),
+  number: document.getElementById("arNumber"),
+};
 const resultsBody = document.getElementById("resultsBody");
 const copyTransmittalsStatus = document.getElementById("copyTransmittalsStatus");
 const logNode = document.getElementById("log");
@@ -23,6 +29,31 @@ let accessCheckFailed = false;
 let currentRunId = null;
 let latestStatusSequence = 0;
 let runStatusReady = Promise.resolve();
+let savedBillingContact = null;
+function applySavedBillingContact() {
+  if (!savedBillingContact) return;
+  Object.entries(billingContactFields).forEach(([key, input]) => {
+    input.value = savedBillingContact[key];
+  });
+}
+const savedBillingContactReady = fetchJSON("/api/cf2/account-receivable").then((saved) => {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || saved.error) {
+    throw new Error(saved?.error || "The server returned invalid billing contact settings.");
+  }
+  savedBillingContact = {
+    name: String(saved.name || ""),
+    designation: String(saved.designation || ""),
+    number: String(saved.number || ""),
+  };
+  Object.entries(billingContactFields).forEach(([key, input]) => {
+    if (!input.value.trim()) input.value = savedBillingContact[key];
+  });
+}).catch((error) => {
+  console.error("Could not load saved CF2 billing contact details.", error);
+  billingSettingsStatus.textContent = "Could not load saved CF2 billing contact details. You can enter them manually.";
+  billingSettingsStatus.classList.add("error");
+  billingSettingsStatus.hidden = false;
+});
 const runAllAccessReady = fetchJSON("/api/auth/me").then((payload) => {
   if (!payload.authenticated) {
     redirectToLogin();
@@ -441,6 +472,7 @@ clearFieldsBtn.addEventListener("click", () => {
     console.error("Could not clear saved Run All history.", error);
   });
   form.reset();
+  savedBillingContactReady.then(applySavedBillingContact);
   monthSelect.value = monthNames[new Date().getMonth()];
   yearSelect.value = String(new Date().getFullYear());
   updateFileMeta(
@@ -495,6 +527,7 @@ runStatusReady = restoreRunAllStatus();
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   await runStatusReady;
+  await savedBillingContactReady;
   if (active) return;
   if (canRunAll === null) await runAllAccessReady;
   if (!canRunAll) {

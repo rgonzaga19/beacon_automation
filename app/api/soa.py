@@ -394,6 +394,41 @@ def remove_generated_esoa_documents(claim_id):
     return len(document_ids)
 
 
+def remove_generated_cf4_documents(claim_id):
+    """Delete generated CF4 documents for a claim and verify they are gone."""
+    docs = get_documents(claim_id)
+    cf4_docs = [
+        doc for doc in docs
+        if str(doc.get("documentType") or "").strip().upper() == "CF4"
+    ]
+    document_ids = []
+    for doc in cf4_docs:
+        document_id = next((
+            doc.get(key) for key in ("phicDocumentId", "documentId", "id")
+            if doc.get(key) is not None
+        ), None)
+        if document_id is None:
+            raise RuntimeError("Beacon returned a CF4 document without its document ID.")
+        document_ids.append(document_id)
+
+    for document_id in document_ids:
+        _json(browser_session.http_request(
+            "DELETE",
+            _base_url() + "/api/PHICDocument/DeletePHICDocument",
+            headers=_headers(),
+            params={"phicDocumentId": document_id, "phicClaimId": int(claim_id)},
+            timeout=30,
+        ))
+
+    remaining = [
+        doc for doc in get_documents(claim_id)
+        if str(doc.get("documentType") or "").strip().upper() == "CF4"
+    ]
+    if remaining:
+        raise RuntimeError("Beacon still returns generated CF4 documents after removal.")
+    return len(document_ids)
+
+
 def remove_claim_documents(claim_id):
     """Delete every document attached to a claim and confirm Beacon removed them."""
     documents = get_documents(claim_id)

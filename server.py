@@ -2988,6 +2988,28 @@ def remove_finalize_claim_generated_soa(transmittal_id, claim_id):
         return jsonify({"error": "Beacon could not remove all generated eSOA documents."}), 502
 
 
+@app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>/cf4/generated", methods=["DELETE"])
+@login_required
+@track_dashboard_operation("Edit Claims")
+def remove_finalize_claim_generated_cf4(transmittal_id, claim_id):
+    user = current_user()
+    beacon_settings, auth_key = _beacon_edit_settings(user)
+    try:
+        with browser_session.use_auth_context(beacon_settings, key=auth_key):
+            browser_session.invalidate_auth_token()
+            _require_draft_claim(transmittal_id, claim_id)
+            removed_count = soa_api.remove_generated_cf4_documents(claim_id)
+        return jsonify({
+            "removed": True,
+            "document_count": removed_count,
+        })
+    except (ValueError, LookupError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        logger.error(f"Finalize Claims generated CF4 removal failed for claim {claim_id}: {exc}")
+        return jsonify({"error": "Beacon could not remove all generated CF4 documents."}), 502
+
+
 @app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>/soa/generate", methods=["POST"])
 @login_required
 @track_dashboard_operation("SOA Generation - Edit Claims")

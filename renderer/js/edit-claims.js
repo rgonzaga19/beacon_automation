@@ -1517,6 +1517,37 @@ function showRemoveGeneratedSoaAllConfirm(claimCount, onConfirm) {
   document.getElementById("removeGeneratedSoaAllCancelBtn").focus();
 }
 
+function showRemoveGeneratedCf4AllConfirm(claimCount, onConfirm) {
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-overlay">
+      <div class="modal-box">
+        <h3>Confirm Batch Generated CF4 Removal</h3>
+        <p>Delete generated CF4 documents from ${claimCount} draft claim${claimCount === 1 ? "" : "s"}, one at a time? CF4 values entered in Beacon will remain.</p>
+        <div class="modal-actions">
+          <button class="cyber-btn" id="removeGeneratedCf4AllCancelBtn" type="button">CANCEL</button>
+          <button class="cyber-btn danger" id="removeGeneratedCf4AllConfirmBtn" type="button">YES, REMOVE BATCH</button>
+        </div>
+      </div>
+    </div>`;
+  function close() {
+    closeTransmitAllConfirm(onKey);
+  }
+  function onKey(event) {
+    if (event.key === "Escape") close();
+  }
+  document.getElementById("removeGeneratedCf4AllCancelBtn").addEventListener("click", close);
+  document.getElementById("removeGeneratedCf4AllConfirmBtn").addEventListener("click", () => {
+    close();
+    onConfirm();
+  });
+  root.querySelector(".modal-overlay").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) close();
+  });
+  document.addEventListener("keydown", onKey);
+  document.getElementById("removeGeneratedCf4AllCancelBtn").focus();
+}
+
 async function runRemoveGeneratedSoaAll() {
   const rows = getDraftClaimsForSoa();
   if (!rows.length) {
@@ -1556,6 +1587,56 @@ async function runRemoveGeneratedSoaAll() {
     setTransmitAllStatus((failed
       ? `Generated eSOA documents removed from ${removed} claim${removed === 1 ? "" : "s"}; ${failed} failed. Check Beacon Message for details.`
       : `Generated eSOA documents removed from all ${removed} draft claim${removed === 1 ? "" : "s"}.`)
+      + (batchStopRequested ? " Batch stopped by request." : ""), failed > 0);
+  } finally {
+    setToolbarLoading(button, false);
+    button.disabled = false;
+    otherControls.forEach((control) => { control.disabled = false; });
+    unlockToolbar();
+  }
+}
+
+async function runRemoveGeneratedCf4All() {
+  const rows = getDraftClaimsForSoa();
+  if (!rows.length) {
+    setTransmitAllStatus("Select at least one draft claim for generated CF4 removal.", true);
+    return;
+  }
+
+  const button = document.getElementById("removeGeneratedCf4AllButton");
+  const unlockToolbar = lockClaimsToolbar(button);
+  const otherControls = [
+    transmitAllButton,
+    document.getElementById("generateCf4AllButton"),
+    document.getElementById("generateSoaAllButton"),
+    document.getElementById("removeGeneratedSoaAllButton"),
+    document.getElementById("removeSoaAllButton"),
+  ];
+  let removed = 0;
+  let failed = 0;
+  button.disabled = true;
+  otherControls.forEach((control) => { control.disabled = true; });
+  setToolbarLoading(button, true);
+  try {
+    for (let index = 0; index < rows.length && !batchStopRequested; index += 1) {
+      const row = rows[index];
+      const claimAction = row.querySelector('[data-action="edit-claim"]');
+      const { transmittalId, claimId } = claimAction.dataset;
+      setTransmitAllStatus(`Removing generated CF4 ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
+      try {
+        const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/cf4/generated`, {
+          method: "DELETE",
+        });
+        setBeaconMessage(row, `Generated CF4 document${result.document_count === 1 ? "" : "s"} removed (${result.document_count || 0}).`);
+        removed += 1;
+      } catch (error) {
+        setBeaconMessage(row, `Generated CF4 removal failed: ${error.message}`, true);
+        failed += 1;
+      }
+    }
+    setTransmitAllStatus((failed
+      ? `Generated CF4 documents removed from ${removed} claim${removed === 1 ? "" : "s"}; ${failed} failed. Check Beacon Message for details.`
+      : `Generated CF4 documents removed from all ${removed} draft claim${removed === 1 ? "" : "s"}.`)
       + (batchStopRequested ? " Batch stopped by request." : ""), failed > 0);
   } finally {
     setToolbarLoading(button, false);
@@ -1983,6 +2064,15 @@ document.getElementById("removeGeneratedSoaAllButton").addEventListener("click",
     return;
   }
   showRemoveGeneratedSoaAllConfirm(rows.length, runRemoveGeneratedSoaAll);
+});
+
+document.getElementById("removeGeneratedCf4AllButton").addEventListener("click", () => {
+  const rows = getDraftClaimsForSoa();
+  if (!rows.length) {
+    setTransmitAllStatus("Select at least one draft claim for generated CF4 removal.", true);
+    return;
+  }
+  showRemoveGeneratedCf4AllConfirm(rows.length, runRemoveGeneratedCf4All);
 });
 
 document.getElementById("deleteClaimsButton").addEventListener("click", () => {
