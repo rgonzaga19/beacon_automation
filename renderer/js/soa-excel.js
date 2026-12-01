@@ -205,26 +205,7 @@ function syncClaimCount() {
   renderClaims();
 }
 
-async function download(blob, filename) {
-  if (typeof window.showSaveFilePicker === "function") {
-    try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: filename,
-        types: [{
-          description: "Excel workbook",
-          accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] },
-        }],
-      });
-      const writable = await handle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      return handle.name;
-    } catch (error) {
-      if (error.name === "AbortError") return null;
-      throw error;
-    }
-  }
-
+function download(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -232,7 +213,7 @@ async function download(blob, filename) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return filename;
 }
 
