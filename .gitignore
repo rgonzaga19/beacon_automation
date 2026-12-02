@@ -17,6 +17,7 @@ htmlcov/
 /tests/*
 !/tests/test_auth_idle_timeout.py
 !/tests/test_run_all_status.py
+!/tests/test_dashboard_auto_fetch_settings.py
 
 ###############################################################################
 # Virtual Environment

@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Index, UniqueConstraint
+from sqlalchemy import Index, UniqueConstraint, text
 
 from app.core.database import db
 
@@ -53,6 +53,9 @@ class UserSetting(db.Model):
     beacon_user_id = db.Column(db.String(80), nullable=True)
     beacon_validated_at = db.Column(db.DateTime(timezone=True), nullable=True)
     server = db.Column(db.String(20), nullable=False, default="s4")
+    auto_fetch_claim_analytics = db.Column(
+        db.Boolean, nullable=False, default=True, server_default=text("TRUE")
+    )
     soa_folder = db.Column(db.String(1024), nullable=True)
     cf4_settings = db.Column(db.JSON, nullable=False, default=dict)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utc_now)

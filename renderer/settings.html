@@ -30,6 +30,17 @@
   .save-status.error { color:var(--error); }
   .settings-note { margin-top:12px; color:var(--warning); font-size:10.5px; }
   .beacon-actions { display:flex; justify-content:flex-end; margin-top:14px; }
+  .auto-fetch-option { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:12px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); cursor:pointer; }
+  .auto-fetch-copy { display:grid; gap:5px; }
+  .auto-fetch-copy strong { color:var(--text-pri); font-size:12px; }
+  .auto-fetch-copy small { color:var(--text-sec); font-size:10.5px; line-height:1.45; }
+  .auto-fetch-toggle { position:relative; width:56px; height:30px; flex:none; margin:0; appearance:none; -webkit-appearance:none; background:var(--bg-panel); border:1px solid var(--border); border-radius:999px; cursor:pointer; transition:background 140ms ease,border-color 140ms ease; }
+  .auto-fetch-toggle::before { position:absolute; top:50%; right:6px; color:var(--text-sec); content:"OFF"; font-size:8px; font-weight:800; letter-spacing:.3px; transform:translateY(-50%); }
+  .auto-fetch-toggle::after { position:absolute; top:3px; left:3px; width:22px; height:22px; content:""; background:var(--text-sec); border-radius:50%; transition:transform 140ms ease,background 140ms ease; }
+  .auto-fetch-toggle:checked { background:var(--accent); border-color:var(--accent); }
+  .auto-fetch-toggle:checked::before { right:auto; left:6px; color:var(--bg-dark); content:"ON"; }
+  .auto-fetch-toggle:checked::after { background:var(--bg-dark); transform:translateX(26px); }
+  .auto-fetch-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .profile-section { min-width:0; }
   .profile-section .card-heading { margin-bottom:18px; }
   .profile-fields { display:grid; gap:14px; }
@@ -141,6 +152,20 @@
               <button class="choice-btn" type="button" data-server="s2">Server S2</button>
               <button class="choice-btn" type="button" data-server="s4">Server S4</button>
             </div>
+          </section>
+
+          <section class="settings-card">
+            <div class="card-heading">
+              <div class="card-icon">↻</div>
+              <div><div class="card-title">Dashboard Data</div><div class="card-description">Control automatic Beacon analytics updates.</div></div>
+            </div>
+            <label class="auto-fetch-option" for="autoFetchClaimAnalytics">
+              <span class="auto-fetch-copy">
+                <strong>Automatically fetch Beacon data</strong>
+                <small>On sign-in, refresh the latest 90 days when cached data is older than six hours. The fetch may take several minutes.</small>
+              </span>
+              <input class="auto-fetch-toggle" type="checkbox" id="autoFetchClaimAnalytics" role="switch" aria-label="Automatically fetch Beacon data on sign-in" checked>
+            </label>
           </section>
         </div>
 
