@@ -54,7 +54,7 @@ class UserSetting(db.Model):
     beacon_validated_at = db.Column(db.DateTime(timezone=True), nullable=True)
     server = db.Column(db.String(20), nullable=False, default="s4")
     auto_fetch_claim_analytics = db.Column(
-        db.Boolean, nullable=False, default=True, server_default=text("TRUE")
+        db.Boolean, nullable=False, default=False, server_default=text("FALSE")
     )
     soa_folder = db.Column(db.String(1024), nullable=True)
     cf4_settings = db.Column(db.JSON, nullable=False, default=dict)

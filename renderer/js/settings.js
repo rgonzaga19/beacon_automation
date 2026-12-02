@@ -101,7 +101,7 @@ async function loadSettings() {
     beaconPasswordInput.value = settings.password || "";
     currentServer = settings.server === "s2" ? "s2" : "s4";
     currentTheme = theme === "dark" ? "dark" : "light";
-    autoFetchClaimAnalyticsInput.checked = settings.auto_fetch_claim_analytics !== false;
+    autoFetchClaimAnalyticsInput.checked = settings.auto_fetch_claim_analytics === true;
     selectChoice(serverButtons, "server", currentServer);
     selectChoice(themeButtons, "theme", currentTheme);
     renderBeaconStatus(settings);

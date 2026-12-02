@@ -16,7 +16,7 @@ class DashboardAutoFetchSettingsTests(unittest.TestCase):
             beacon_user_id=None,
             beacon_validated_at=None,
             server="s4",
-            auto_fetch_claim_analytics=True,
+            auto_fetch_claim_analytics=False,
             cf4_settings={},
         )
 
@@ -28,7 +28,7 @@ class DashboardAutoFetchSettingsTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
-        self.assertTrue(payload["auto_fetch_claim_analytics"])
+        self.assertFalse(payload["auto_fetch_claim_analytics"])
         self.assertTrue(payload["login_session_id"])
 
     def test_settings_endpoint_saves_disabled_auto_fetch_preference(self):

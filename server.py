@@ -496,7 +496,7 @@ def init_database():
         if "auto_fetch_claim_analytics" not in setting_columns:
             db.session.execute(text(
                 "ALTER TABLE user_settings "
-                "ADD COLUMN auto_fetch_claim_analytics BOOLEAN NOT NULL DEFAULT TRUE"
+                "ADD COLUMN auto_fetch_claim_analytics BOOLEAN NOT NULL DEFAULT FALSE"
             ))
             db.session.commit()
         run_history_index = next(
