@@ -730,6 +730,9 @@ const startHint = document.getElementById("startHint");
 const clearBtn = document.getElementById("clearBtn");
 const accountReceivableBtn = document.getElementById("accountReceivableBtn");
 const accountReceivable = { name: "", designation: "", number: "" };
+const accountReceivableChannel = typeof BroadcastChannel === "function"
+  ? new BroadcastChannel("beabots-account-receivable")
+  : null;
 fetchJSON("/api/cf2/account-receivable").then((saved) => {
   accountReceivable.name = saved.name || "";
   accountReceivable.designation = saved.designation || "";
@@ -771,6 +774,7 @@ accountReceivableBtn.addEventListener("click", () => {
       });
       if (result.error) throw new Error(result.error);
       Object.assign(accountReceivable, values);
+      accountReceivableChannel?.postMessage({ type: "updated" });
     } catch (error) {
       button.disabled = false;
       showModal("Save Failed", `Unable to save account receivable details.\n\n${error.message}`);

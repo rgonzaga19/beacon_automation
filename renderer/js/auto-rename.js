@@ -22,7 +22,6 @@ const state = {
   groups: [],         // [{ id, name, folder, fileIds: [] }]
   unassigned: [],     // file ids not in any group
   selectedId: null,
-  checked: new Set(), // file ids the user confirmed
   preview: null,      // server response
   rowFor: new Map(),  // file id -> server preview row
   dragId: null,
@@ -145,7 +144,6 @@ function loadFiles(fileList) {
   state.files = [...fileList]
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }))
     .map((file) => ({ id: nextId(), file, name: file.name, url: URL.createObjectURL(file) }));
-  state.checked.clear();
   state.selectedId = null;
   state.undo = [];
   undoBtn.disabled = true;
@@ -357,7 +355,6 @@ function fileRow(id, gi, pos) {
   li.draggable = true;
   li.dataset.id = id;
   if (id === state.selectedId) li.classList.add("selected");
-  if (state.checked.has(id)) li.classList.add("checked");
 
   const grip = el("span", "grip", "⋮⋮");
   grip.setAttribute("aria-hidden", "true");
@@ -448,8 +445,6 @@ function renderBoard() {
 function renderCounts() {
   $("statFiles").textContent = state.files.length;
   $("statGroups").textContent = state.groups.length;
-  const checkedOk = [...state.checked].filter((id) => state.rowFor.has(id)).length;
-  $("statChecked").textContent = state.preview ? `${checkedOk}/${state.preview.rows.filter(isOk).length}` : "0";
 }
 
 /* ---------- drag & drop ---------- */
@@ -517,13 +512,10 @@ function selectFile(id, opts = {}) {
 function updateViewer() {
   const f = fileById(state.selectedId);
   const info = $("viewerInfo");
-  const chk = $("viewerChecked");
   if (!f) {
     frame.hidden = true;
     $("viewerEmpty").hidden = false;
     info.hidden = true;
-    chk.disabled = true;
-    chk.checked = false;
     $("viewerPos").textContent = "Select a PDF to preview it.";
     return;
   }
@@ -536,14 +528,11 @@ function updateViewer() {
   info.hidden = false;
   const loc = locate(f.id);
   const type = typeFor(loc.gi, loc.pos);
-  const row = state.rowFor.get(f.id);
   $("viName").textContent = f.name;
   const badge = $("viType");
   badge.textContent = type;
   badge.classList.toggle("extra", type === "EXTRA");
   $("viGroup").textContent = loc.group ? `Group ${loc.gi + 1}${loc.group.name ? ` – ${loc.group.name}` : ""}` : "Unassigned";
-  chk.disabled = !row || !isOk(row);
-  chk.checked = state.checked.has(f.id);
   const list = arranged();
   $("viewerPos").textContent = `File ${list.findIndex((x) => x.id === f.id) + 1} of ${list.length}`;
 }
@@ -584,7 +573,6 @@ function setViewerExpanded(expanded) {
   expandViewerBtn.textContent = expanded ? "Shrink" : "Expand";
 }
 expandViewerBtn.addEventListener("click", () => setViewerExpanded(!$("viewer").classList.contains("expanded")));
-$("viewerChecked").addEventListener("change", (e) => setChecked(state.selectedId, e.target.checked));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && $("viewer").classList.contains("expanded")) {
     setViewerExpanded(false);
@@ -597,31 +585,14 @@ document.addEventListener("keydown", (e) => {
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { undo(); e.preventDefault(); }
 });
 
-/* ---------- checks ---------- */
-function setChecked(id, value) {
-  if (value) state.checked.add(id); else state.checked.delete(id);
-  const box = previewRows.querySelector(`tr[data-id="${id}"] input[type=checkbox]`);
-  if (box) box.checked = value;
-  board.querySelector(`.file-row[data-id="${id}"]`)?.classList.toggle("checked", value);
-  if (id === state.selectedId) $("viewerChecked").checked = value;
-  renderCounts();
-  updateSummary();
-}
-$("checkAllBtn").addEventListener("click", () => {
-  if (!state.preview) return;
-  state.rowFor.forEach((row, id) => { if (isOk(row)) setChecked(id, true); });
-});
-
 /* ---------- preview (server) ---------- */
 function invalidate() {
   if (state.preview) {
     state.preview = null;
     state.rowFor = new Map();
-    state.checked.clear();
     $("stepReview").classList.add("stale");
     $("orderBanner").hidden = true;
     $("summary").textContent = "Arrangement changed — run Analyze and preview again.";
-    $("checkAllBtn").disabled = true;
     renderReviewRows();
     renderCounts();
     updateViewer();
@@ -633,8 +604,7 @@ function updateSummary() {
   if (!state.preview) return;
   const rows = state.preview.rows;
   const safe = rows.filter(isOk).length;
-  const checked = [...state.checked].filter((id) => state.rowFor.get(id) && isOk(state.rowFor.get(id))).length;
-  $("summary").textContent = `${state.preview.pdf_count} PDF(s) · ${state.preview.group_count} group(s) · ${safe} safe rename(s) · ${checked}/${safe} checked`;
+  $("summary").textContent = `${state.preview.pdf_count} PDF(s) · ${state.preview.group_count} group(s) · ${safe} safe rename(s)`;
 }
 
 function renderReviewRows() {
@@ -644,7 +614,7 @@ function renderReviewRows() {
     const td = el("td", "empty", $("stepReview").classList.contains("stale")
       ? "Arrangement changed. Run Analyze and preview again."
       : "Run Analyze and preview to see the proposed file names.");
-    td.colSpan = 6;
+    td.colSpan = 5;
     tr.append(td);
     previewRows.append(tr);
     return;
@@ -656,16 +626,6 @@ function renderReviewRows() {
     if (id != null) { tr.dataset.id = id; tr.classList.add("clickable"); }
     if (!isOk(row)) tr.classList.add("row-warning");
     if (id === state.selectedId) tr.classList.add("selected");
-    const cb = el("td");
-    const box = el("input");
-    box.type = "checkbox";
-    box.disabled = id == null || !isOk(row);
-    box.checked = id != null && state.checked.has(id);
-    box.setAttribute("aria-label", `Mark ${row.old} as checked`);
-    box.addEventListener("click", (e) => e.stopPropagation());
-    box.addEventListener("change", () => setChecked(id, box.checked));
-    cb.append(box);
-    tr.append(cb);
     [String(index + 1), row.old, row.group, row.new || "—", row.status].forEach((v) => tr.append(el("td", "", v)));
     if (id != null) tr.addEventListener("click", () => selectFile(id, { reveal: false }));
     previewRows.append(tr);
@@ -732,8 +692,7 @@ previewBtn.addEventListener("click", async () => {
     updateViewer();
     const safeCount = data.rows.filter(isOk).length;
     downloadBtn.disabled = safeCount === 0;
-    $("checkAllBtn").disabled = safeCount === 0;
-    setStatus(safeCount ? "Preview ready. Click rows to view each PDF and tick it once the new name is right." : "No safe rename candidates. Resolve the preview warnings first.", !safeCount);
+    setStatus(safeCount ? "Preview ready. Review the proposed names and PDF contents before downloading." : "No safe rename candidates. Resolve the preview warnings first.", !safeCount);
     $("stepReview").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     setStatus(error.message, true);
@@ -747,7 +706,6 @@ function clearAll() {
   state.files.forEach((f) => URL.revokeObjectURL(f.url));
   pdfFiles.value = "";
   Object.assign(state, { files: [], groups: [], unassigned: [], selectedId: null, preview: null, rowFor: new Map(), undo: [] });
-  state.checked.clear();
   undoBtn.disabled = true;
   frame.removeAttribute("src");
   delete frame.dataset.id;
@@ -755,7 +713,6 @@ function clearAll() {
   $("stepReview").classList.remove("stale");
   $("orderBanner").hidden = true;
   $("summary").textContent = "Your proposed filenames will appear here.";
-  $("checkAllBtn").disabled = true;
   downloadBtn.disabled = true;
   renderReviewRows();
   renderBoard();
@@ -777,8 +734,6 @@ function saveGeneratedFile(blob, filename) {
 
 downloadBtn.addEventListener("click", async () => {
   if (!state.preview) return;
-  const unchecked = [...state.rowFor.entries()].filter(([id, row]) => isOk(row) && !state.checked.has(id)).length;
-  if (unchecked && !confirm(`${unchecked} rename(s) haven't been marked as checked. Download anyway?`)) return;
   downloadBtn.disabled = true;
   $("renameGeneratingModal").showModal();
   setStatus("Creating renamed PDF archive...");

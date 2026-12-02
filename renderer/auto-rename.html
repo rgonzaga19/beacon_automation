@@ -12,12 +12,11 @@
   <header class="rename-header">
     <div>
       <h1>PDF Auto Rename</h1>
-      <p>Group claim PDFs, fix any order mismatch, check each document, then download the renamed set.</p>
+      <p>Group claim PDFs, fix any order mismatch, review the proposed names, then download the renamed set.</p>
     </div>
     <div class="header-stats" aria-live="polite">
       <span class="stat"><b id="statFiles">0</b> PDFs</span>
       <span class="stat"><b id="statGroups">0</b> groups</span>
-      <span class="stat"><b id="statChecked">0</b> checked</span>
     </div>
   </header>
 
@@ -91,15 +90,14 @@
             <div><h2>Review &amp; confirm</h2><p id="summary">Your proposed filenames will appear here.</p></div>
           </div>
           <div class="review-actions">
-            <button id="checkAllBtn" class="quiet-btn small-btn" type="button" disabled>Mark all checked</button>
             <button id="downloadBtn" class="primary-btn" type="button" disabled>Rename and download ZIP</button>
           </div>
         </div>
         <div id="orderBanner" class="banner" hidden></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>✓</th><th>#</th><th>Original PDF</th><th>Group</th><th>New filename</th><th>Status</th></tr></thead>
-            <tbody id="previewRows"><tr><td colspan="6" class="empty">Run Analyze and preview to see the proposed file names.</td></tr></tbody>
+            <thead><tr><th>#</th><th>Original PDF</th><th>Group</th><th>New filename</th><th>Status</th></tr></thead>
+            <tbody id="previewRows"><tr><td colspan="5" class="empty">Run Analyze and preview to see the proposed file names.</td></tr></tbody>
           </table>
         </div>
         <p class="privacy-note">Click any row to open that PDF in the viewer and compare it with its new name. The download contains <strong>RENAMED / group folder / filename</strong>. Your selected originals remain unchanged.</p>
@@ -126,7 +124,6 @@
         <p id="viewerEmpty" class="empty">Click a filename in a group or a row in the review table.</p>
       </div>
       <div class="viewer-foot">
-        <label class="check"><input type="checkbox" id="viewerChecked" disabled> This rename looks correct</label>
         <small>Tip: use ← → to move through files.</small>
       </div>
     </aside>

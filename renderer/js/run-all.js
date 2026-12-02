@@ -30,30 +30,62 @@ let currentRunId = null;
 let latestStatusSequence = 0;
 let runStatusReady = Promise.resolve();
 let savedBillingContact = null;
+let savedBillingContactReady = Promise.resolve();
+let billingContactRequestId = 0;
+const editedBillingContactFields = new Set();
+Object.entries(billingContactFields).forEach(([key, input]) => {
+  input.addEventListener("input", () => editedBillingContactFields.add(key));
+  input.addEventListener("change", () => editedBillingContactFields.add(key));
+});
+
 function applySavedBillingContact() {
   if (!savedBillingContact) return;
   Object.entries(billingContactFields).forEach(([key, input]) => {
-    input.value = savedBillingContact[key];
+    if (!editedBillingContactFields.has(key)) input.value = savedBillingContact[key];
   });
 }
-const savedBillingContactReady = fetchJSON("/api/cf2/account-receivable").then((saved) => {
-  if (!saved || typeof saved !== "object" || Array.isArray(saved) || saved.error) {
-    throw new Error(saved?.error || "The server returned invalid billing contact settings.");
-  }
-  savedBillingContact = {
-    name: String(saved.name || ""),
-    designation: String(saved.designation || ""),
-    number: String(saved.number || ""),
-  };
-  Object.entries(billingContactFields).forEach(([key, input]) => {
-    if (!input.value.trim()) input.value = savedBillingContact[key];
-  });
-}).catch((error) => {
-  console.error("Could not load saved CF2 billing contact details.", error);
-  billingSettingsStatus.textContent = "Could not load saved CF2 billing contact details. You can enter them manually.";
-  billingSettingsStatus.classList.add("error");
-  billingSettingsStatus.hidden = false;
+function refreshSavedBillingContact(announce = false) {
+  const requestId = ++billingContactRequestId;
+  savedBillingContactReady = (async () => {
+    try {
+      const saved = await fetchJSON("/api/cf2/account-receivable");
+      if (!saved || typeof saved !== "object" || Array.isArray(saved) || saved.error) {
+        throw new Error(saved?.error || "The server returned invalid billing contact settings.");
+      }
+      if (requestId !== billingContactRequestId) return;
+      savedBillingContact = {
+        name: String(saved.name || ""),
+        designation: String(saved.designation || ""),
+        number: String(saved.number || ""),
+      };
+      applySavedBillingContact();
+      billingSettingsStatus.classList.remove("error");
+      if (announce) {
+        billingSettingsStatus.textContent = "Saved CF2 billing contact refreshed. Fields edited for this run were preserved.";
+        billingSettingsStatus.hidden = false;
+      } else {
+        billingSettingsStatus.textContent = "";
+        billingSettingsStatus.hidden = true;
+      }
+    } catch (error) {
+      if (requestId !== billingContactRequestId) return;
+      console.error("Could not load saved CF2 billing contact details.", error);
+      billingSettingsStatus.textContent = "Could not load saved CF2 billing contact details. You can enter them manually.";
+      billingSettingsStatus.classList.add("error");
+      billingSettingsStatus.hidden = false;
+    }
+  })();
+  return savedBillingContactReady;
+}
+
+const accountReceivableChannel = typeof BroadcastChannel === "function"
+  ? new BroadcastChannel("beabots-account-receivable")
+  : null;
+accountReceivableChannel?.addEventListener("message", (event) => {
+  if (event.data?.type === "updated") refreshSavedBillingContact(true);
 });
+refreshSavedBillingContact();
+
 const runAllAccessReady = fetchJSON("/api/auth/me").then((payload) => {
   if (!payload.authenticated) {
     redirectToLogin();
@@ -472,6 +504,7 @@ clearFieldsBtn.addEventListener("click", () => {
     console.error("Could not clear saved Run All history.", error);
   });
   form.reset();
+  editedBillingContactFields.clear();
   savedBillingContactReady.then(applySavedBillingContact);
   monthSelect.value = monthNames[new Date().getMonth()];
   yearSelect.value = String(new Date().getFullYear());

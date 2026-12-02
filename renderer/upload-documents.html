@@ -61,11 +61,15 @@
     .pick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     details.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
-    details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; color: var(--text-pri); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
+    details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, var(--bg-panel)); border-radius: var(--radius-md); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; transition: background-color .15s ease; }
+    details.fold > summary:hover { background: color-mix(in srgb, var(--warning) 24%, var(--bg-panel)); }
+    details.fold[open] > summary { border-radius: var(--radius-md) var(--radius-md) 0 0; }
     details.fold > summary::-webkit-details-marker { display: none; }
-    details.fold > summary::after { content: "+"; color: var(--text-sec); font-size: 16px; line-height: 1; }
+    details.fold > summary::after { content: "+"; color: var(--warning); font-size: 16px; line-height: 1; }
     details.fold[open] > summary::after { content: "−"; }
     details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .fold-title { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
+    .fold-help-icon { display: grid; width: 18px; height: 18px; flex: none; place-items: center; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border)); border-radius: 50%; font-size: 11px; font-weight: 900; line-height: 1; }
     .fold-body { padding: 0 12px 12px; color: var(--text-sec); font-size: 11.5px; line-height: 1.6; }
     .fold-body p { margin: 0; }
     .fold-body p + p { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); }
@@ -198,7 +202,7 @@
           <input id="folderPath" readonly placeholder="No folder selected">
           <button id="browseFolder" class="pick-btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a2 2 0 0 1 2-2h4l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9Z"/><path d="M10 8v5m-2-2 2 2 2-2"/></svg><span id="browseLabel">Choose parent folder</span></button>
         </div>
-        <details class="fold"><summary>Matching guidance and supported documents</summary><div class="fold-body">
+        <details class="fold"><summary><span class="fold-title"><span class="fold-help-icon" aria-hidden="true">?</span>Matching guidance and supported documents</span></summary><div class="fold-body">
           <p><strong>Matching guidance</strong><br>Folders can use the surname alone <strong>GONZAGA</strong> or surname first followed by the first name, such as <strong>GONZAGA ROMEL</strong>. When surnames repeat, the full first name is preferred; an initial can still narrow a match when initials differ. A date or day number (1 to 31) can also match the CF2 treatment dates. Examples: <strong>GONZAGA 15</strong>, <strong>GONZAGA AUG 13-15</strong>, or folders.</p>
           <p><strong>Beabots supported documents to upload</strong><br><strong>SOA</strong> - SOA (GONZAGA SOA), <strong>CSF</strong> - CSF (GONZAGA CSF), <strong>PBEF</strong> - COE (GONZAGA PBEF), <strong>CF4</strong> - OTH (GONZAGA CF4), <strong>AF</strong> - AF (GONZAGA AF), <strong>TX</strong> - OTH (GONZAGA TX)</p>
           <p>Documents not included? Contact the developer: <a href="mailto:gonzagaromel19@gmail.com">Email</a> or <a href="viber://chat?number=%2B639556845324">Viber</a>.</p>

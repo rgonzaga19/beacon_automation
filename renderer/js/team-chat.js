@@ -34,10 +34,7 @@ function messageTime(value) {
   });
 }
 
-function appendMessage(message, currentUserId) {
-  if (!Number.isInteger(message.id) || message.id <= newestMessageId) return;
-  emptyState.hidden = true;
-  const nearBottom = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 80;
+function createMessageElement(message, currentUserId) {
   const item = document.createElement("article");
   item.className = `message${currentUserId === message.sender_id ? " own" : ""}`;
   const meta = document.createElement("div");
@@ -74,9 +71,29 @@ function appendMessage(message, currentUserId) {
     imageLink.append(image);
     item.append(imageLink);
   }
-  chatMessages.append(item);
-  newestMessageId = message.id;
-  if (!hasLoadedHistory || nearBottom) chatMessages.scrollTop = chatMessages.scrollHeight;
+  return item;
+}
+
+function appendMessages(messages, currentUserId) {
+  const fragment = document.createDocumentFragment();
+  let appended = false;
+  for (const message of messages) {
+    if (!Number.isInteger(message.id) || message.id <= newestMessageId) continue;
+    fragment.append(createMessageElement(message, currentUserId));
+    newestMessageId = message.id;
+    appended = true;
+  }
+  if (!appended) return;
+
+  const nearBottom = !hasLoadedHistory
+    || chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 80;
+  emptyState.hidden = true;
+  chatMessages.append(fragment);
+  if (nearBottom) chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function appendMessage(message, currentUserId) {
+  appendMessages([message], currentUserId);
 }
 
 function clearSelectedImage() {
@@ -100,7 +117,7 @@ async function loadMessages(initial = false) {
       if (result.error === "Authentication required.") redirectToLogin();
       throw new Error(result.error);
     }
-    for (const message of result.messages || []) appendMessage(message, result.current_user_id);
+    appendMessages(result.messages || [], result.current_user_id);
     markChatReadIfVisible();
     if (initial) {
       hasLoadedHistory = true;
@@ -115,16 +132,26 @@ async function loadMessages(initial = false) {
   }
 }
 
-function markChatReadIfVisible() {
+function isChatActive() {
   const frame = window.frameElement;
-  if (window.parent === window || !frame?.classList.contains("active") || document.visibilityState !== "visible") return;
+  return document.visibilityState === "visible"
+    && (window.parent === window || frame?.classList.contains("active"));
+}
+
+function markChatReadIfVisible() {
+  if (window.parent === window || !isChatActive()) return;
   window.parent.postMessage({ type: "chat-read", channel: "team", messageId: newestMessageId }, location.origin);
 }
 
 window.addEventListener("message", (event) => {
-  if (event.origin === location.origin && event.data?.type === "chat-active") markChatReadIfVisible();
+  if (event.origin !== location.origin || event.data?.type !== "chat-active") return;
+  markChatReadIfVisible();
+  loadMessages(false);
 });
-document.addEventListener("visibilitychange", markChatReadIfVisible);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && isChatActive()) loadMessages(false);
+  markChatReadIfVisible();
+});
 
 attachButton.addEventListener("click", () => imageInput.click());
 function selectImage(image) {
@@ -218,4 +245,6 @@ async function initializeChat() {
 }
 
 initializeChat();
-window.setInterval(() => loadMessages(false), 4000);
+window.setInterval(() => {
+  if (isChatActive()) loadMessages(false);
+}, 4000);

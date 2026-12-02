@@ -8,15 +8,15 @@
     "afterbegin",
     '<div class="bg-aurora" aria-hidden="true"><i></i><i></i><i></i></div>' +
     '<canvas class="bg-net" aria-hidden="true"></canvas>' +
-    '<div class="bg-beam" aria-hidden="true"></div>' +
     '<div class="bg-vignette" aria-hidden="true"></div>'
   );
 
   var canvas = amb.querySelector(".bg-net");
   var ctx = canvas.getContext("2d");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var W = 0, H = 0, dpr = 1, nodes = [], packets = [], links = [], rgb = "45,212,191", raf = 0;
+  var W = 0, H = 0, dpr = 1, nodes = [], packets = [], links = [], rgb = "45,212,191", raf = 0, lastFrameAt = 0;
   var LINK = 150;
+  var FRAME_INTERVAL = 1000 / 30;
 
   function readAccent() {
     var v = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
@@ -28,11 +28,11 @@
   }
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = amb.clientWidth; H = amb.clientHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var count = Math.max(18, Math.min(80, Math.round((W * H) / 17000)));
+    var count = Math.max(18, Math.min(48, Math.round((W * H) / 25000)));
     nodes = [];
     for (var i = 0; i < count; i++) {
       nodes.push({
@@ -58,6 +58,11 @@
   }
 
   function frame(time) {
+    if (!reduce && time - lastFrameAt < FRAME_INTERVAL) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    lastFrameAt = time;
     ctx.clearRect(0, 0, W, H);
     var i, j, a, b;
 

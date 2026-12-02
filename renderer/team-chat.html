@@ -16,12 +16,13 @@
     .chat-ambient i:nth-child(1) { width:520px; height:520px; left:-8%; top:-18%; background:radial-gradient(circle,color-mix(in srgb,var(--accent) 55%,transparent),transparent 68%); animation:amb-a 26s ease-in-out infinite alternate; }
     .chat-ambient i:nth-child(2) { width:480px; height:480px; right:-8%; bottom:-16%; background:radial-gradient(circle,rgba(56,120,214,.5),transparent 68%); animation:amb-b 30s ease-in-out infinite alternate; }
     .chat-ambient i:nth-child(3) { width:360px; height:360px; right:20%; top:-12%; background:radial-gradient(circle,rgba(124,92,230,.34),transparent 68%); animation:amb-c 34s ease-in-out infinite alternate; }
-    .chat-ambient::after { content:""; position:absolute; inset:0; background-image:linear-gradient(color-mix(in srgb,var(--text-pri) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text-pri) 5%,transparent) 1px,transparent 1px); background-size:44px 44px; -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000,transparent 72%); mask-image:radial-gradient(ellipse at 50% 30%,#000,transparent 72%); animation:grid-pan 40s linear infinite; }
+    .chat-grid { position:absolute; inset:0; overflow:hidden; -webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000,transparent 72%); mask-image:radial-gradient(ellipse at 50% 30%,#000,transparent 72%); }
+    .chat-grid::before { content:""; position:absolute; inset:-44px; background-image:linear-gradient(color-mix(in srgb,var(--text-pri) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text-pri) 5%,transparent) 1px,transparent 1px); background-size:44px 44px; animation:grid-pan 40s linear infinite; will-change:transform; }
     html[data-theme="light"] .chat-ambient i { opacity:.3; }
     @keyframes amb-a { to { transform:translate3d(18vw,14vh,0) scale(1.15); } }
     @keyframes amb-b { to { transform:translate3d(-16vw,-12vh,0) scale(1.1); } }
     @keyframes amb-c { to { transform:translate3d(-14vw,18vh,0) scale(.9); } }
-    @keyframes grid-pan { to { background-position:44px 44px,44px 44px; } }
+    @keyframes grid-pan { to { transform:translate3d(44px,44px,0); } }
 
     /* ---------- Page layout ---------- */
     .chat-page { position:relative; z-index:1; display:flex; width:min(100%,1000px); height:100%; min-height:0; flex-direction:column; margin:0 auto; padding:clamp(14px,2.6vw,28px); }
@@ -161,7 +162,7 @@
   </style>
 </head>
 <body>
-  <div class="chat-ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="chat-ambient" aria-hidden="true"><i></i><i></i><i></i><div class="chat-grid"></div></div>
   <main class="chat-page">
     <header class="chat-heading">
       <span class="heading-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/></svg></span>
@@ -199,9 +200,6 @@
   <div class="lightbox" id="lightbox" role="dialog" aria-label="Image preview" aria-modal="true"><a class="lightbox-open-tab" id="lightboxLink" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a><img id="lightboxImg" alt=""></div>
 
   <script src="js/common.js"></script>
-  <script src="vendor/lucide/lucide.min.js"></script>
-  <script src="js/icons.js"></script>
-  <script>BeabotsIcons.hydrate();</script>
   <script src="js/team-chat.js"></script>
   <script>
   /* Interactive layer. Additive only: team-chat.js keeps owning loading,

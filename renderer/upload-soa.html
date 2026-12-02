@@ -38,11 +38,16 @@
   .page-header .subtitle { font-family: var(--font-ui); color: var(--text-sec); font-size: 12px; letter-spacing: 0.3px; }
   .guide-button {
     display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px;
-    padding: 8px 14px; color: var(--text-pri); background: var(--bg-card);
-    border: 1px solid var(--border); border-radius: var(--radius-md);
-    font: 600 12px/1.4 var(--font-ui); cursor: pointer;
+    padding: 6px 12px; color: var(--warning);
+    background: color-mix(in srgb, var(--warning) 14%, var(--bg-panel));
+    border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border));
+    border-radius: 999px; font: 600 11px/1.4 var(--font-ui); cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
-  .guide-button:hover { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+  .guide-button:hover {
+    background: color-mix(in srgb, var(--warning) 24%, var(--bg-panel));
+    border-color: var(--warning);
+  }
   .guide-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- File-naming guide modal ---------- */
@@ -269,7 +274,6 @@
     .main-row { display:flex; flex-direction:column; align-items:stretch; gap:14px; padding:12px; }
     .setup-col, .review-col { width:100%; flex:none; }
     .page-header { align-items: flex-start; flex-direction: column; }
-    .guide-button { width: 100%; }
     .review-col { height:min(680px,70dvh); min-height:420px; }
     #automateBtn { width: 100%; }
     .log-drawer { flex-basis: 100%; order: 3; }

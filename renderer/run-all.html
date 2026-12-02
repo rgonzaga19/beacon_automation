@@ -83,6 +83,12 @@
   details.fold > summary::after { content: "+"; color: var(--text-sec); font-size: 16px; line-height: 1; }
   details.fold[open] > summary::after { content: "−"; }
   details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  #matchFold > summary { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, var(--bg-panel)); border-radius: var(--radius-md); transition: background-color .15s ease; }
+  #matchFold > summary:hover { background: color-mix(in srgb, var(--warning) 24%, var(--bg-panel)); }
+  #matchFold[open] > summary { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+  #matchFold > summary::after { color: var(--warning); }
+  .match-fold-title { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
+  .match-fold-help-icon { display: grid; width: 18px; height: 18px; flex: none; place-items: center; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border)); border-radius: 50%; font-size: 11px; font-weight: 900; line-height: 1; }
   details.fold .fold-body { padding: 0 12px 12px; }
   .fold-body p { margin: 0 0 10px; color: var(--text-sec); font-size: 11.5px; }
   .match-quick { margin: 0; padding-left: 17px; color: var(--text-sec); font-size: 12px; line-height: 1.6; }
@@ -270,9 +276,9 @@
           <div class="picker-row"><label class="picker-button" for="soaFiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg><span id="soaPickerText">Choose SOA files</span></label><input class="file-input" id="soaFiles" name="soa_files" type="file" accept=".xlsx,.xls" multiple required><div class="file-meta" id="soaMeta"><strong>No SOA files selected</strong>Names will be checked against the workbook.</div></div>
         </section>
 
-        <details class="fold" id="matchFold"><summary>How file matching works</summary><div class="fold-body">
-          <ul class="match-quick"><li>The SOA file count must equal the number of completed patient rows.</li><li>Name each SOA with the patient's <b>surname and first name</b>, such as <b>ABAO ALLEN</b>.</li><li>If a match is missing, ambiguous, or duplicated, the run stops <b>before any draft is created</b>.</li></ul>
-          <ol class="match-full"><li>Use the <b>New Draft CF2 Excel template</b> with one completed patient row per claim. Blank rows are ignored.</li><li>A surname alone, such as <b>ABAO</b>, works only when it identifies one patient. Comma-formatted workbook names are normalized during the check.</li><li>For patients with the same surname, add an initial or full first name. If needed, include a treatment date or day, such as <b>ABAO AUG 13-15</b> or <b>ABAO 15</b>. Every selected file must match one patient only.</li><li>The claim month and year interpret treatment dates. Billing contact fields are optional. CF4 uses your saved settings, or app defaults if none are saved.</li><li>Run All creates claim drafts and encodes claim data in Beacon; it does <b>not</b> submit claims to PhilHealth.</li></ol>
+        <details class="fold" id="matchFold"><summary><span class="match-fold-title"><span class="match-fold-help-icon" aria-hidden="true">?</span>How file matching works</span></summary><div class="fold-body">
+          <ul class="match-quick"><li>The SOA file count must equal the number of completed patient rows.</li><li>Name each SOA with the patient's <b>surname and first name</b>, such as <b>GONZAGA ROMEL</b> or <b>GONZAGA</b>.</li><li>If a match is missing, ambiguous, or duplicated, the run stops <b>before any draft is created</b>.</li></ul>
+          <ol class="match-full"><li>Use the <b>New Draft CF2 Excel template</b> with one completed patient row per claim. Blank rows are ignored.</li><li>A surname alone, such as <b>GONZAGA</b>, works only when it identifies one patient. Comma-formatted workbook names are normalized during the check.</li><li>For patients with the same surname, add an initial or full first name. If needed, include a treatment date or day, such as <b>GONZAGA AUG 13-15</b> or <b>GONZAGA 15</b>. Every selected file must match one patient only.</li><li>The claim month and year interpret treatment dates. Billing contact fields are optional. CF4 uses your saved settings, or app defaults if none are saved.</li><li>Run All creates claim drafts and encodes claim data in Beacon; it does <b>not</b> submit claims to PhilHealth.</li></ol>
         </div></details>
       </section>
 
