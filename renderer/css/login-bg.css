@@ -48,22 +48,13 @@ html[data-theme="light"] .bg-aurora i { opacity: .38; }
     radial-gradient(ellipse at 50% 50%, transparent 55%, color-mix(in srgb, var(--bg-dark) 55%, transparent) 130%);
 }
 
-/* ---------- Card entrance + static edge light ---------- */
+/* ---------- Card entrance ---------- */
 .login-card { animation: card-rise .7s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes card-rise {
   from { opacity: 0; transform: translateY(18px) scale(.985); }
   to   { opacity: 1; transform: none; }
 }
-.login-card::after {
-  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1.5px;
-  pointer-events: none; opacity: .85;
-  background: conic-gradient(from 0deg, transparent 0 62%,
-    color-mix(in srgb, var(--accent) 85%, transparent) 82%, transparent 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .login-card, .login-card::after { animation: none !important; }
+  .login-card { animation: none !important; }
 }
