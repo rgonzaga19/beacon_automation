@@ -326,6 +326,10 @@ window.addEventListener("message", (event) => {
     status.title = description;
   } else if (event.source === frames.settings.contentWindow && event.data.type === "settings-beacon-updated") {
     frames.dashboard.contentWindow?.postMessage({ type: "beacon-status-refresh" }, location.origin);
+  } else if (event.source === frames.settings.contentWindow
+      && event.data.type === "settings-profile-updated"
+      && event.data.user) {
+    updateWorkspaceProfile(event.data.user);
   } else if (event.source === frames.about.contentWindow && event.data.type === "agreement-open-state") {
     document.querySelector(".workspace-header").inert = Boolean(event.data.open);
     sidebar.inert = Boolean(event.data.open);
@@ -371,6 +375,14 @@ const avatarFiles = {
   "avatar-penguin": "avatar-penguin.svg",
 };
 
+function updateWorkspaceProfile(user) {
+  const displayName = user.display_name || user.profile_name || user.email || "Workspace";
+  document.getElementById("workspaceUserName").textContent = displayName;
+  document.querySelector("#workspaceUserAvatar img").src =
+    `assets/avatar/${avatarFiles[user.avatar] || avatarFiles["avatar-penguin"]}`;
+  accountTrigger.setAttribute("aria-label", `Account settings for ${displayName}`);
+}
+
 (async function initializeWorkspace() {
   try {
     const response = await fetch("/api/auth/me", { cache: "no-store" });
@@ -382,9 +394,7 @@ const avatarFiles = {
 
     const user = data.user || {};
     isAdmin = Boolean(user.is_admin);
-    document.getElementById("workspaceUserName").textContent = user.display_name || user.profile_name || user.email || "Workspace";
-    document.querySelector("#workspaceUserAvatar img").src = `assets/avatar/${avatarFiles[user.avatar] || avatarFiles["avatar-penguin"]}`;
-    accountTrigger.setAttribute("aria-label", `Account settings for ${user.display_name || user.profile_name || user.email || "Workspace"}`);
+    updateWorkspaceProfile(user);
     document.getElementById("workspaceUsersLink").hidden = !isAdmin;
 
     const initialKey = location.hash.slice(1) || "dashboard";

@@ -3,6 +3,7 @@
 const MASK = "********"; // what /api/settings returns for a stored password
 
 const $ = (id) => document.getElementById(id);
+window.BeabotsIcons?.hydrate(document);
 const beaconUsernameInput = $("beaconUsername");
 const beaconPasswordInput = $("beaconPassword");
 const beaconPill = $("beaconPill");
@@ -87,7 +88,8 @@ function updateBeaconControls() {
     || passwordDirty
     || beaconUsernameInput.value.trim() !== savedBeacon.username;
   serverWarning.hidden = !serverChanged;
-  validateBeaconBtn.textContent = dirty || !beaconConnected ? "Validate and save" : "Validate again";
+  validateBeaconBtn.querySelector("[data-button-label]").textContent =
+    dirty || !beaconConnected ? "Validate and save" : "Validate again";
   validateBeaconBtn.disabled = beaconBusy;
 }
 
@@ -111,7 +113,11 @@ beaconPasswordInput.addEventListener("focus", () => {
 $("toggleBeaconPassword").addEventListener("click", (event) => {
   const showing = beaconPasswordInput.type === "text";
   beaconPasswordInput.type = showing ? "password" : "text";
-  event.currentTarget.textContent = showing ? "Show" : "Hide";
+  event.currentTarget.querySelector("[data-button-label]").textContent = showing ? "Show" : "Hide";
+  window.BeabotsIcons.replace(event.currentTarget.querySelector(".button-icon"), showing ? "eye" : "eye-off", {
+    size: 16,
+    className: "button-icon",
+  });
 });
 
 async function loadSettings() {
@@ -204,7 +210,11 @@ avatarButtons.forEach((button) => button.addEventListener("click", () => {
 displayNameInput.addEventListener("input", updateProfileControls);
 
 function setUpgradePending() {
-  upgradeAccountButton.textContent = "Upgrade requested";
+  upgradeAccountButton.querySelector("[data-button-label]").textContent = "Upgrade requested";
+  window.BeabotsIcons.replace(upgradeAccountButton.querySelector(".button-icon"), "clock-3", {
+    size: 16,
+    className: "button-icon",
+  });
   upgradeAccountButton.disabled = true;
 }
 

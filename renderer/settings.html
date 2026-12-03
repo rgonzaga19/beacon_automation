@@ -21,6 +21,7 @@
   .card-heading { display:flex; align-items:center; gap:11px; margin-bottom:18px; }
   .card-heading > div:nth-child(2) { flex:1; min-width:0; }
   .card-icon { width:34px; height:34px; display:grid; place-items:center; flex:none; color:var(--accent); background:var(--accent-soft); border:1px solid var(--border); border-radius:var(--radius-md); font-size:16px; }
+  .card-icon svg { width:18px; height:18px; stroke-width:1.9; }
   .card-title { color:var(--text-pri); font-size:14px; font-weight:700; }
   .card-description { color:var(--text-sec); font-size:11.5px; margin-top:2px; max-width:46ch; }
 
@@ -41,7 +42,9 @@
   .notice[hidden] { display:none; }
 
   .choice-control { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; padding:5px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
-  .choice-btn { padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); background:transparent; color:var(--text-sec); font:700 12px var(--font-ui); cursor:pointer; transition:background 140ms ease,color 140ms ease,border-color 140ms ease; }
+  .choice-btn { display:flex; align-items:center; justify-content:center; gap:7px; padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); background:transparent; color:var(--text-sec); font:700 12px var(--font-ui); cursor:pointer; transition:background 140ms ease,color 140ms ease,border-color 140ms ease; }
+  .settings-icon-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+  .settings-icon-button svg, .choice-btn svg { width:16px; height:16px; flex:none; stroke-width:1.9; }
   .choice-btn:hover { color:var(--text-pri); }
   .choice-btn.active { color:var(--text-pri); background:var(--accent-soft); border-color:var(--accent); }
   .choice-btn:focus-visible, .avatar-choice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -73,7 +76,7 @@
 <body>
   <div class="app-window no-glow">
     <div class="titlebar">
-      <span class="icon">⚙</span><span class="title">SETTINGS</span><span class="spacer"></span>
+      <span class="icon"><i data-lucide="settings" data-icon-size="16" aria-hidden="true"></i></span><span class="title">SETTINGS</span><span class="spacer"></span>
     </div>
 
     <main class="settings-page">
@@ -87,7 +90,7 @@
 
           <section class="settings-card beacon-card" aria-labelledby="beaconTitle">
             <div class="card-heading">
-              <div class="card-icon">@</div>
+              <div class="card-icon"><i data-lucide="radio" aria-hidden="true"></i></div>
               <div>
                 <div class="card-title" id="beaconTitle">Beacon connection</div>
                 <div class="card-description">Used by CF2, SOA and CF4 automation. Automation can't run until this is validated.</div>
@@ -98,8 +101,8 @@
             <div class="field">
               <span class="field-label" id="serverLabel">Server</span>
               <div class="choice-control" id="serverChoices" role="group" aria-labelledby="serverLabel">
-                <button class="choice-btn" type="button" data-server="s2" aria-pressed="false">Server S2</button>
-                <button class="choice-btn" type="button" data-server="s4" aria-pressed="false">Server S4</button>
+                <button class="choice-btn" type="button" data-server="s2" aria-pressed="false"><i data-lucide="server" aria-hidden="true"></i>Server S2</button>
+                <button class="choice-btn" type="button" data-server="s4" aria-pressed="false"><i data-lucide="server" aria-hidden="true"></i>Server S4</button>
               </div>
             </div>
             <div class="notice" id="serverWarning" role="status" hidden>Switching server ends your current Beacon session. You'll need to validate again.</div>
@@ -112,20 +115,20 @@
               <label class="field-label" for="beaconPassword">Password</label>
               <div class="input-row">
                 <input type="password" id="beaconPassword" autocomplete="current-password" />
-                <button class="cyber-btn" id="toggleBeaconPassword" type="button">Show</button>
+                <button class="cyber-btn settings-icon-button" id="toggleBeaconPassword" type="button"><i class="button-icon" data-lucide="eye" aria-hidden="true"></i><span data-button-label>Show</span></button>
               </div>
               <span class="hint">A saved password is shown as asterisks. Type a new one to replace it.</span>
             </div>
 
             <div class="card-footer">
               <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
-              <button class="solid-btn" id="validateBeaconBtn" type="button">Validate and save</button>
+              <button class="solid-btn settings-icon-button" id="validateBeaconBtn" type="button"><i data-lucide="shield-check" aria-hidden="true"></i><span data-button-label>Validate and save</span></button>
             </div>
           </section>
 
           <section class="settings-card" id="profileSettings" aria-labelledby="profileTitle">
             <div class="card-heading">
-              <div class="card-icon">👤</div>
+              <div class="card-icon"><i data-lucide="user-round" aria-hidden="true"></i></div>
               <div>
                 <div class="card-title" id="profileTitle">Profile</div>
                 <div class="card-description">Your name appears in the dashboard, account menu and team chat.</div>
@@ -152,26 +155,26 @@
               </div>
               <div class="plan-row">
                 <span>Account</span><span class="plan-name" id="planLabel">…</span>
-                <button class="cyber-btn" id="upgradeAccountButton" type="button">Upgrade account</button>
+                <button class="cyber-btn settings-icon-button" id="upgradeAccountButton" type="button"><i class="button-icon" data-lucide="arrow-up-right" aria-hidden="true"></i><span data-button-label>Upgrade account</span></button>
               </div>
               <div class="card-footer">
                 <span class="save-status" id="profileStatus" role="status" aria-live="polite"></span>
-                <button class="solid-btn" id="profileSaveBtn" type="submit" disabled>Save profile</button>
+                <button class="solid-btn settings-icon-button" id="profileSaveBtn" type="submit" disabled><i data-lucide="save" aria-hidden="true"></i><span>Save profile</span></button>
               </div>
             </form>
           </section>
 
           <section class="settings-card" aria-labelledby="appearanceTitle">
             <div class="card-heading" style="margin-bottom:14px;">
-              <div class="card-icon">◐</div>
+              <div class="card-icon"><i data-lucide="sun-moon" aria-hidden="true"></i></div>
               <div>
                 <div class="card-title" id="appearanceTitle">Appearance</div>
                 <div class="card-description">Applies immediately and is remembered on this browser.</div>
               </div>
             </div>
             <div class="choice-control" id="themeChoices" role="group" aria-labelledby="appearanceTitle">
-              <button class="choice-btn" type="button" data-theme="dark" aria-pressed="false">Dark</button>
-              <button class="choice-btn" type="button" data-theme="light" aria-pressed="false">Light</button>
+              <button class="choice-btn" type="button" data-theme="dark" aria-pressed="false"><i data-lucide="moon" aria-hidden="true"></i>Dark</button>
+              <button class="choice-btn" type="button" data-theme="light" aria-pressed="false"><i data-lucide="sun" aria-hidden="true"></i>Light</button>
             </div>
           </section>
 
@@ -181,6 +184,8 @@
   </div>
   <div id="modalRoot"></div>
   <script src="js/common.js"></script>
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/settings.js"></script>
 </body>
 </html>
