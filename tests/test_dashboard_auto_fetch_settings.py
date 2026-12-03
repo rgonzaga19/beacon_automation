@@ -16,11 +16,10 @@ class DashboardAutoFetchSettingsTests(unittest.TestCase):
             beacon_user_id=None,
             beacon_validated_at=None,
             server="s4",
-            auto_fetch_claim_analytics=False,
             cf4_settings={},
         )
 
-    def test_settings_endpoint_returns_auto_fetch_preference_and_login_id(self):
+    def test_settings_endpoint_does_not_return_automatic_fetch_settings(self):
         with patch("server.current_user", return_value=self.user), patch(
             "server.get_or_create_user_settings", return_value=self.settings
         ):
@@ -28,10 +27,10 @@ class DashboardAutoFetchSettingsTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.get_json()
-        self.assertFalse(payload["auto_fetch_claim_analytics"])
-        self.assertTrue(payload["login_session_id"])
+        self.assertNotIn("auto_fetch_claim_analytics", payload)
+        self.assertNotIn("login_session_id", payload)
 
-    def test_settings_endpoint_saves_disabled_auto_fetch_preference(self):
+    def test_settings_endpoint_ignores_legacy_auto_fetch_setting(self):
         with server.app.app_context(), \
              patch("server.current_user", return_value=self.user), \
              patch("server.get_or_create_user_settings", return_value=self.settings), \
@@ -44,17 +43,7 @@ class DashboardAutoFetchSettingsTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(self.settings.auto_fetch_claim_analytics)
-        self.assertFalse(response.get_json()["auto_fetch_claim_analytics"])
-
-    def test_settings_endpoint_rejects_non_boolean_auto_fetch_value(self):
-        with patch("server.current_user", return_value=self.user):
-            response = self.client.post(
-                "/api/settings",
-                json={"auto_fetch_claim_analytics": "false"},
-            )
-
-        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("auto_fetch_claim_analytics", response.get_json())
 
 
 if __name__ == "__main__":

@@ -490,15 +490,6 @@ def _automation_outcome(results, stopped=False, failed=False):
 def init_database():
     with app.app_context():
         db.create_all()
-        setting_columns = {
-            column["name"] for column in inspect(db.engine).get_columns("user_settings")
-        }
-        if "auto_fetch_claim_analytics" not in setting_columns:
-            db.session.execute(text(
-                "ALTER TABLE user_settings "
-                "ADD COLUMN auto_fetch_claim_analytics BOOLEAN NOT NULL DEFAULT FALSE"
-            ))
-            db.session.commit()
         run_history_index = next(
             index for index in AutomationRun.__table__.indexes
             if index.name == "ix_automation_runs_finished_at_id"
@@ -1086,7 +1077,6 @@ def user_settings_payload(settings, include_secret_placeholders=True):
         "username": settings.beacon_username or "",
         "password": "********" if include_secret_placeholders and settings.beacon_password_encrypted else "",
         "server": settings.server or "s4",
-        "auto_fetch_claim_analytics": settings.auto_fetch_claim_analytics,
         "cf4": settings.cf4_settings or {},
         "beacon_connected": bool(settings.beacon_validated_at),
         "beacon_user_id": settings.beacon_user_id,
@@ -1616,7 +1606,6 @@ def auth_register():
     session.clear()
     session["user_id"] = user.id
     session["last_activity_at"] = time.time()
-    session["login_session_id"] = uuid.uuid4().hex
     session.permanent = True
     return jsonify({"user": user_payload(user)}), 201
 
@@ -1635,7 +1624,6 @@ def auth_login():
     session.clear()
     session["user_id"] = user.id
     session["last_activity_at"] = time.time()
-    session["login_session_id"] = uuid.uuid4().hex
     session.permanent = True
     return jsonify({"user": user_payload(user)})
 
@@ -1676,11 +1664,7 @@ def auth_update_profile():
 @login_required
 def get_settings():
     settings = get_or_create_user_settings(current_user())
-    payload = user_settings_payload(settings)
-    if "login_session_id" not in session:
-        session["login_session_id"] = uuid.uuid4().hex
-    payload["login_session_id"] = session["login_session_id"]
-    return jsonify(payload)
+    return jsonify(user_settings_payload(settings))
 
 
 @app.route("/api/cf2/account-receivable", methods=["GET", "POST"])
@@ -1713,8 +1697,6 @@ def post_settings():
     data = request.get_json(force=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Settings must be provided as an object."}), 400
-    if "auto_fetch_claim_analytics" in data and not isinstance(data["auto_fetch_claim_analytics"], bool):
-        return jsonify({"error": "Automatic claim analytics fetching must be a boolean."}), 400
     user = current_user()
     if user:
         settings = get_or_create_user_settings(user)
@@ -1738,9 +1720,6 @@ def post_settings():
             server = "s2" if data.get("server") == "s2" else "s4"
             auth_changed = auth_changed or server != settings.server
             settings.server = server
-
-        if "auto_fetch_claim_analytics" in data:
-            settings.auto_fetch_claim_analytics = data["auto_fetch_claim_analytics"]
 
         if auth_changed:
             settings.beacon_user_id = None

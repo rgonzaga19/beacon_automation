@@ -6,7 +6,6 @@ const beaconStatus = document.getElementById("beaconStatus");
 const validateBeaconBtn = document.getElementById("validateBeaconBtn");
 const saveBtn = document.getElementById("saveBtn");
 const saveStatus = document.getElementById("saveStatus");
-const autoFetchClaimAnalyticsInput = document.getElementById("autoFetchClaimAnalytics");
 const profileForm = document.getElementById("profileForm");
 const displayNameInput = document.getElementById("displayNameInput");
 const avatarButtons = [...document.querySelectorAll(".avatar-choice")];
@@ -101,7 +100,6 @@ async function loadSettings() {
     beaconPasswordInput.value = settings.password || "";
     currentServer = settings.server === "s2" ? "s2" : "s4";
     currentTheme = theme === "dark" ? "dark" : "light";
-    autoFetchClaimAnalyticsInput.checked = settings.auto_fetch_claim_analytics === true;
     selectChoice(serverButtons, "server", currentServer);
     selectChoice(themeButtons, "theme", currentTheme);
     renderBeaconStatus(settings);
@@ -122,7 +120,6 @@ saveBtn.addEventListener("click", async () => {
         username: beaconUsernameInput.value.trim(),
         password: beaconPasswordInput.value,
         server: currentServer,
-        auto_fetch_claim_analytics: autoFetchClaimAnalyticsInput.checked,
       }),
     });
     saveStatus.textContent = "Settings saved.";

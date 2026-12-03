@@ -567,35 +567,10 @@ function setClaimAnalyticsView(hasData) {
   document.getElementById("billingScheduleMonthControl").hidden = !signedInIsAdmin;
 }
 
-async function maybeAutoFetchClaimAnalytics(analytics) {
-  let settings;
-  try {
-    settings = await fetchJSON("/api/settings");
-  } catch (error) {
-    const banner = document.getElementById("claimAnalyticsRefreshBanner");
-    banner.hidden = false;
-    banner.textContent = `Automatic Beacon refresh could not check settings: ${error.message || "Unable to load settings."}`;
-    return;
-  }
-  if (!settings.auto_fetch_claim_analytics || !settings.beacon_connected || !settings.login_session_id) return;
-
-  const sessionKey = "beabots.auto-claim-analytics-login";
-  if (localStorage.getItem(sessionKey) === settings.login_session_id) return;
-  localStorage.setItem(sessionKey, settings.login_session_id);
-
-  if (analytics.sync_state === "running") return;
-  const cacheAge = Number(analytics.cache_age_seconds);
-  const cacheIsStale = analytics.cache_age_seconds == null
-    || !Number.isFinite(cacheAge)
-    || cacheAge > 6 * 60 * 60;
-  if (cacheIsStale) await startClaimAnalyticsRefresh();
-}
-
-async function refreshClaimAnalytics(checkAutoFetch = false) {
+async function refreshClaimAnalytics() {
   if (claimAnalyticsLoading || claimAnalyticsSyncing) return;
   claimAnalyticsLoading = true;
   setClaimAnalyticsControlsDisabled(true);
-  let analyticsForAutoFetch = null;
   try {
     const month = document.getElementById("billingScheduleMonth").value;
     const group = document.getElementById("claimAnalyticsGroup").value;
@@ -603,7 +578,6 @@ async function refreshClaimAnalytics(checkAutoFetch = false) {
     const params = new URLSearchParams({ month, group, filter_month: filterMonth });
     const analytics = await fetchJSON(`/api/dashboard/claim-analytics?${params}`);
     if (analytics.error) throw new Error(analytics.error);
-    analyticsForAutoFetch = analytics;
     const hasData = analytics.sync_state === "ready"
       || analytics.sync_state === "partial"
       || Number(analytics.cached_claims) > 0;
@@ -630,7 +604,6 @@ async function refreshClaimAnalytics(checkAutoFetch = false) {
     claimAnalyticsLoading = false;
     setClaimAnalyticsControlsDisabled(false);
   }
-  if (checkAutoFetch && analyticsForAutoFetch) await maybeAutoFetchClaimAnalytics(analyticsForAutoFetch);
 }
 
 function setAnalyticsDownloadProgress(progress) {
@@ -787,7 +760,7 @@ document.getElementById("billingWeekRows").addEventListener("input", () => {
   document.getElementById("billingScheduleBadge").textContent = "Unsaved edits";
   document.getElementById("billingScheduleStatus").textContent = "Billing ranges changed. Save to apply them for the workspace.";
 });
-refreshClaimAnalytics(true);
+refreshClaimAnalytics();
 
 loadRunHistory();
 refreshDashboardMetrics();
@@ -1257,7 +1230,7 @@ window.addEventListener("message", (event) => {
     return;
   }
   if (event.data?.type === "settings-beacon-updated") {
-    refreshClaimAnalytics(true);
+    refreshClaimAnalytics();
     heartbeatController?.pollConnectionStatus();
     return;
   }
