@@ -1,22 +1,41 @@
-/* Embedded dashboard settings: Beacon account, theme, and server only. */
+/* Embedded dashboard settings: Beacon connection, profile, and appearance. */
 
-const beaconUsernameInput = document.getElementById("beaconUsername");
-const beaconPasswordInput = document.getElementById("beaconPassword");
-const beaconStatus = document.getElementById("beaconStatus");
-const validateBeaconBtn = document.getElementById("validateBeaconBtn");
-const saveBtn = document.getElementById("saveBtn");
-const saveStatus = document.getElementById("saveStatus");
-const profileForm = document.getElementById("profileForm");
-const displayNameInput = document.getElementById("displayNameInput");
+const MASK = "********"; // what /api/settings returns for a stored password
+
+const $ = (id) => document.getElementById(id);
+const beaconUsernameInput = $("beaconUsername");
+const beaconPasswordInput = $("beaconPassword");
+const beaconPill = $("beaconPill");
+const beaconStatus = $("beaconStatus");
+const serverWarning = $("serverWarning");
+const validateBeaconBtn = $("validateBeaconBtn");
+const saveStatus = $("saveStatus");
+const profileForm = $("profileForm");
+const displayNameInput = $("displayNameInput");
+const profileStatus = $("profileStatus");
+const profileSaveBtn = $("profileSaveBtn");
+const avatarPreview = $("avatarPreview");
+const planLabel = $("planLabel");
+const upgradeAccountButton = $("upgradeAccountButton");
 const avatarButtons = [...document.querySelectorAll(".avatar-choice")];
-let selectedAvatar = "avatar-penguin";
-const profileStatus = document.getElementById("profileStatus");
-const profileSaveButton = profileForm.querySelector('[type="submit"]');
-const upgradeAccountButton = document.getElementById("upgradeAccountButton");
 const themeButtons = [...document.querySelectorAll(".choice-btn[data-theme]")];
 const serverButtons = [...document.querySelectorAll(".choice-btn[data-server]")];
-let currentTheme = "light";
+
+let currentTheme = window.beabotsTheme?.getTheme() || "light";
 let currentServer = "s4";
+let selectedAvatar = "avatar-penguin";
+
+// Last values known to be saved on the server — used to show what changed.
+let savedBeacon = { username: "", server: "s4" };
+let savedProfile = { name: "", avatar: "avatar-penguin" };
+let beaconConnected = false;
+let passwordDirty = false;
+let beaconBusy = false;
+
+function setStatus(el, text, kind = "") {
+  el.textContent = text;
+  el.className = `save-status${kind ? " " + kind : ""}`;
+}
 
 function selectChoice(buttons, attribute, value) {
   buttons.forEach((button) => {
@@ -26,14 +45,7 @@ function selectChoice(buttons, attribute, value) {
   });
 }
 
-function selectAvatar(value) {
-  selectedAvatar = avatarButtons.some((button) => button.dataset.avatar === value) ? value : "avatar-penguin";
-  avatarButtons.forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.avatar === selectedAvatar));
-  });
-}
-
-avatarButtons.forEach((button) => button.addEventListener("click", () => selectAvatar(button.dataset.avatar)));
+/* ---------------- Appearance ---------------- */
 
 themeButtons.forEach((button) => {
   button.addEventListener("click", () => {
@@ -43,30 +55,157 @@ themeButtons.forEach((button) => {
   });
 });
 
+// Follow theme changes made elsewhere (titlebar toggle, other browser tab).
+new MutationObserver(() => {
+  const theme = window.beabotsTheme?.getTheme();
+  if (theme && theme !== currentTheme) {
+    currentTheme = theme;
+    selectChoice(themeButtons, "theme", currentTheme);
+  }
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------------- Beacon connection ---------------- */
+
+function renderBeaconStatus({ connected, validatedAt }) {
+  beaconConnected = connected;
+  if (connected) {
+    const when = validatedAt
+      ? new Date(validatedAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      : "recently";
+    beaconPill.dataset.state = "ok";
+    beaconStatus.textContent = `Connected · validated ${when}`;
+  } else {
+    beaconPill.dataset.state = "warn";
+    beaconStatus.textContent = "Not validated";
+  }
+  updateBeaconControls();
+}
+
+function updateBeaconControls() {
+  const serverChanged = currentServer !== savedBeacon.server;
+  const dirty = serverChanged
+    || passwordDirty
+    || beaconUsernameInput.value.trim() !== savedBeacon.username;
+  serverWarning.hidden = !serverChanged;
+  validateBeaconBtn.textContent = dirty || !beaconConnected ? "Validate and save" : "Validate again";
+  validateBeaconBtn.disabled = beaconBusy;
+}
+
 serverButtons.forEach((button) => {
   button.addEventListener("click", () => {
     currentServer = button.dataset.server;
     selectChoice(serverButtons, "server", currentServer);
+    updateBeaconControls();
   });
 });
 
-document.getElementById("toggleBeaconPassword").addEventListener("click", (event) => {
+beaconUsernameInput.addEventListener("input", updateBeaconControls);
+beaconPasswordInput.addEventListener("input", () => {
+  passwordDirty = true;
+  updateBeaconControls();
+});
+beaconPasswordInput.addEventListener("focus", () => {
+  if (beaconPasswordInput.value === MASK) beaconPasswordInput.select();
+});
+
+$("toggleBeaconPassword").addEventListener("click", (event) => {
   const showing = beaconPasswordInput.type === "text";
   beaconPasswordInput.type = showing ? "password" : "text";
   event.currentTarget.textContent = showing ? "Show" : "Hide";
 });
 
-function renderBeaconStatus(settings) {
-  if (settings.beacon_connected) {
-    const validatedAt = settings.beacon_validated_at
-      ? new Date(settings.beacon_validated_at).toLocaleString()
-      : "recently";
-    beaconStatus.textContent = `Beacon connected. Last validated: ${validatedAt}.`;
-    beaconStatus.style.color = "var(--success)";
-  } else {
-    beaconStatus.textContent = "Beacon must be validated before automation can run.";
-    beaconStatus.style.color = "var(--warning)";
+async function loadSettings() {
+  try {
+    const settings = await fetchJSON("/api/settings");
+    beaconUsernameInput.value = settings.username || "";
+    beaconPasswordInput.value = settings.password || "";
+    currentServer = settings.server === "s2" ? "s2" : "s4";
+    savedBeacon = { username: beaconUsernameInput.value.trim(), server: currentServer };
+    passwordDirty = false;
+    selectChoice(serverButtons, "server", currentServer);
+    selectChoice(themeButtons, "theme", currentTheme);
+    renderBeaconStatus({
+      connected: Boolean(settings.beacon_connected),
+      validatedAt: settings.beacon_validated_at,
+    });
+  } catch (error) {
+    selectChoice(themeButtons, "theme", currentTheme);
+    renderBeaconStatus({ connected: false });
+    setStatus(saveStatus, "Couldn't load settings. Reload the page to try again.", "error");
   }
+}
+
+// One action: save the credentials, then ask Beacon to validate them.
+// Saving first means the server's "validated" state is set last and stays accurate.
+validateBeaconBtn.addEventListener("click", async () => {
+  beaconBusy = true;
+  updateBeaconControls();
+  setStatus(saveStatus, "Saving…");
+  const username = beaconUsernameInput.value.trim();
+  const password = beaconPasswordInput.value;
+  try {
+    const saved = await fetchJSON("/api/settings", {
+      method: "POST",
+      body: JSON.stringify({ username, password, server: currentServer }),
+    });
+    if (saved?.error) throw new Error(saved.error);
+    savedBeacon = { username, server: currentServer };
+
+    setStatus(saveStatus, "Validating with Beacon…");
+    const payload = { username, server: currentServer };
+    if (password && password !== MASK) payload.password = password;
+    const result = await fetchJSON("/api/beacon/validate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (!result.valid) {
+      renderBeaconStatus({ connected: false });
+      setStatus(
+        saveStatus,
+        `Saved, but Beacon rejected these credentials: ${result.error || "check the username and password."}`,
+        "error",
+      );
+      window.parent.postMessage({ type: "settings-beacon-updated" }, location.origin);
+      return;
+    }
+
+    beaconPasswordInput.value = MASK;
+    passwordDirty = false;
+    renderBeaconStatus({ connected: true, validatedAt: result.beacon_validated_at });
+    setStatus(saveStatus, "Beacon connection saved and validated.", "success");
+    window.parent.postMessage({ type: "settings-beacon-updated" }, location.origin);
+  } catch (error) {
+    setStatus(saveStatus, error.message || "Couldn't save the Beacon connection.", "error");
+  } finally {
+    beaconBusy = false;
+    updateBeaconControls();
+  }
+});
+
+/* ---------------- Profile ---------------- */
+
+function selectAvatar(value) {
+  selectedAvatar = avatarButtons.some((b) => b.dataset.avatar === value) ? value : "avatar-penguin";
+  avatarButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.avatar === selectedAvatar));
+  });
+  avatarPreview.src = `assets/avatar/${selectedAvatar}.svg`;
+}
+
+function updateProfileControls() {
+  const dirty = displayNameInput.value !== savedProfile.name || selectedAvatar !== savedProfile.avatar;
+  profileSaveBtn.disabled = !dirty;
+}
+
+avatarButtons.forEach((button) => button.addEventListener("click", () => {
+  selectAvatar(button.dataset.avatar);
+  updateProfileControls();
+}));
+displayNameInput.addEventListener("input", updateProfileControls);
+
+function setUpgradePending() {
+  upgradeAccountButton.textContent = "Upgrade requested";
+  upgradeAccountButton.disabled = true;
 }
 
 async function loadProfile() {
@@ -78,87 +217,44 @@ async function loadProfile() {
     const user = result.user;
     displayNameInput.value = user.display_name || user.profile_name || "";
     selectAvatar(user.avatar || "avatar-penguin");
-    if (user.is_admin || user.role === "subscriber") {
+    savedProfile = { name: displayNameInput.value, avatar: selectedAvatar };
+    if (user.is_admin) {
+      planLabel.textContent = "Administrator";
       upgradeAccountButton.hidden = true;
-    } else if (user.upgrade_request_status === "pending") {
-      upgradeAccountButton.textContent = "Request pending";
-      upgradeAccountButton.disabled = true;
+    } else if (user.role === "subscriber") {
+      planLabel.textContent = "Subscriber";
+      upgradeAccountButton.hidden = true;
+    } else {
+      planLabel.textContent = "Standard";
+      if (user.upgrade_request_status === "pending") setUpgradePending();
     }
+    updateProfileControls();
   } catch (error) {
-    profileStatus.textContent = error.message || "Unable to load your profile.";
-    profileStatus.className = "profile-status error";
+    planLabel.textContent = "—";
+    upgradeAccountButton.hidden = true;
+    setStatus(profileStatus, error.message || "Couldn't load your profile.", "error");
   }
 }
-
-async function loadSettings() {
-  try {
-    const [settings, theme] = await Promise.all([
-      fetchJSON("/api/settings"),
-      window.beabots?.getTheme(),
-    ]);
-    beaconUsernameInput.value = settings.username || "";
-    beaconPasswordInput.value = settings.password || "";
-    currentServer = settings.server === "s2" ? "s2" : "s4";
-    currentTheme = theme === "dark" ? "dark" : "light";
-    selectChoice(serverButtons, "server", currentServer);
-    selectChoice(themeButtons, "theme", currentTheme);
-    renderBeaconStatus(settings);
-  } catch (error) {
-    saveStatus.textContent = "Unable to load settings.";
-    saveStatus.className = "save-status error";
-  }
-}
-
-saveBtn.addEventListener("click", async () => {
-  saveBtn.disabled = true;
-  saveStatus.textContent = "Saving...";
-  saveStatus.className = "save-status";
-  try {
-    const settings = await fetchJSON("/api/settings", {
-      method: "POST",
-      body: JSON.stringify({
-        username: beaconUsernameInput.value.trim(),
-        password: beaconPasswordInput.value,
-        server: currentServer,
-      }),
-    });
-    saveStatus.textContent = "Settings saved.";
-    saveStatus.className = "save-status success";
-    beaconPasswordInput.value = settings.password || "";
-    renderBeaconStatus(settings);
-    window.parent.postMessage({ type: "settings-beacon-updated" }, location.origin);
-  } catch (error) {
-    saveStatus.textContent = "Unable to save settings.";
-    saveStatus.className = "save-status error";
-  } finally {
-    saveBtn.disabled = false;
-  }
-});
 
 profileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  profileSaveButton.disabled = true;
-  profileStatus.textContent = "Saving…";
-  profileStatus.className = "profile-status";
+  profileSaveBtn.disabled = true;
+  setStatus(profileStatus, "Saving…");
   try {
     const result = await fetchJSON("/api/auth/profile", {
       method: "PATCH",
-      body: JSON.stringify({
-        display_name: displayNameInput.value,
-        avatar: selectedAvatar,
-      }),
+      body: JSON.stringify({ display_name: displayNameInput.value, avatar: selectedAvatar }),
     });
-    if (!result.user) throw new Error(result.error || "Could not save your profile.");
+    if (!result.user) throw new Error(result.error || "Couldn't save your profile.");
     displayNameInput.value = result.user.display_name || "";
     selectAvatar(result.user.avatar || "avatar-penguin");
-    profileStatus.textContent = "Profile saved.";
-    profileStatus.className = "profile-status success";
+    savedProfile = { name: displayNameInput.value, avatar: selectedAvatar };
+    setStatus(profileStatus, "Profile saved.", "success");
     window.parent.postMessage({ type: "settings-profile-updated", user: result.user }, location.origin);
   } catch (error) {
-    profileStatus.textContent = error.message || "Could not save your profile.";
-    profileStatus.className = "profile-status error";
+    setStatus(profileStatus, error.message || "Couldn't save your profile.", "error");
   } finally {
-    profileSaveButton.disabled = false;
+    updateProfileControls();
   }
 });
 
@@ -168,56 +264,7 @@ upgradeAccountButton.addEventListener("click", () => {
 
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin) return;
-  if (event.data?.type === "settings-upgrade-request-pending") {
-    upgradeAccountButton.textContent = "Request pending";
-    upgradeAccountButton.disabled = true;
-  }
-});
-
-validateBeaconBtn.addEventListener("click", async () => {
-  validateBeaconBtn.disabled = true;
-  saveBtn.disabled = true;
-  saveStatus.textContent = "Validating Beacon credentials...";
-  saveStatus.className = "save-status";
-  try {
-    const payload = {
-      username: beaconUsernameInput.value.trim(),
-      server: currentServer,
-    };
-    if (beaconPasswordInput.value && beaconPasswordInput.value !== "********") {
-      payload.password = beaconPasswordInput.value;
-    }
-
-    const result = await fetchJSON("/api/beacon/validate", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-
-    if (!result.valid) {
-      throw new Error(result.error || "Beacon validation failed.");
-    }
-
-    saveStatus.textContent = "Beacon account validated.";
-    saveStatus.className = "save-status success";
-    renderBeaconStatus({
-      beacon_connected: true,
-      beacon_validated_at: result.beacon_validated_at,
-    });
-    beaconPasswordInput.value = "********";
-    window.parent.postMessage({ type: "settings-beacon-updated" }, location.origin);
-  } catch (error) {
-    saveStatus.textContent = error.message || "Unable to validate Beacon credentials.";
-    saveStatus.className = "save-status error";
-    renderBeaconStatus({ beacon_connected: false });
-  } finally {
-    validateBeaconBtn.disabled = false;
-    saveBtn.disabled = false;
-  }
-});
-
-window.beabots?.onThemeChanged((theme) => {
-  currentTheme = theme;
-  selectChoice(themeButtons, "theme", currentTheme);
+  if (event.data?.type === "settings-upgrade-request-pending") setUpgradePending();
 });
 
 loadSettings();
