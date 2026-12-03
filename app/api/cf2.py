@@ -250,8 +250,7 @@ def validate_claim_eligibility(claim_id, transmittal_id, admission_date, dischar
         )
 
     # Interactive validation can skip a claim that already has an eligibility
-    # result. Batch Auto Finalize passes force=True to refresh that result just
-    # before it requests the final PBEF.
+    # result. Explicit revalidation passes force=True to refresh it.
     if str(cf1.get("eligibilityIsOk") or "").strip() and not force:
         return {
             "skipped": True,

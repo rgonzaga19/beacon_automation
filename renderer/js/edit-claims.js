@@ -20,6 +20,7 @@ const editorDischargeDate = document.getElementById("editorDischargeDate");
 const transmitAllButton = document.getElementById("transmitAllButton");
 const transmitAllStatus = document.getElementById("transmitAllStatus");
 window.BeabotsIcons?.hydrate(document);
+const validateAllButton = document.getElementById("validateAllButton");
 const finalizeAllButton = document.getElementById("finalizeAllButton");
 let activeEditClaim = null;
 let courseInWardRowIndex = 0;
@@ -84,9 +85,8 @@ function updateSelectionControls() {
   batchActionButtons.forEach((button) => {
     button.disabled = selectedRows.length === 0;
   });
-  resubmitAllButton.disabled = !selectedRows.some((row) =>
-    row.dataset.transmittalId && row.dataset.transmittalStatus.trim().toUpperCase() === "TRANSMIT ERROR"
-  );
+  validateAllButton.disabled = !getClaimsForEligibilityValidation().length;
+  resubmitAllButton.disabled = !areSelectedRowsResubmittable(selectedRows);
 }
 
 selectAllClaims.addEventListener("change", () => {
@@ -1056,13 +1056,20 @@ function getReadyTransmittalGroups() {
 function getFailedTransmittalGroups() {
   const rows = Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"));
   const groups = new Map();
+  if (!areSelectedRowsResubmittable(rows)) return { rows, groups };
   rows.forEach((row) => {
-    if (!row.dataset.transmittalId || row.dataset.transmittalStatus.trim().toUpperCase() !== "TRANSMIT ERROR") return;
     const transmittalId = row.dataset.transmittalId;
     if (!groups.has(transmittalId)) groups.set(transmittalId, []);
     groups.get(transmittalId).push(row);
   });
   return { rows, groups };
+}
+
+function areSelectedRowsResubmittable(rows) {
+  return rows.length > 0 && rows.every((row) =>
+    row.dataset.transmittalId
+    && String(row.dataset.transmittalStatus || "").trim().toUpperCase() === "TRANSMIT ERROR"
+  );
 }
 
 function closeTransmitAllConfirm(onKey) {
@@ -1163,6 +1170,12 @@ function getDraftClaimsForSoa() {
   return Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"))
     .filter((row) => row.querySelector('[data-action="edit-claim"]')
       && String(row.dataset.transmittalStatus || "").trim().toUpperCase() === "DRAFT");
+}
+
+function getClaimsForEligibilityValidation() {
+  return Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"))
+    .filter((row) => row.dataset.transmittalId && row.dataset.claimId
+      && ["DRAFT", "TRANSMIT ERROR"].includes(String(row.dataset.transmittalStatus || "").trim().toUpperCase()));
 }
 
 function showDeleteClaimsConfirm(claimCount, onConfirm) {
@@ -1848,7 +1861,7 @@ async function runTransmitAll() {
 async function runResubmitAll() {
   const { groups } = getFailedTransmittalGroups();
   if (!groups.size) {
-    setTransmitAllStatus("Select at least one claim in a TRANSMIT ERROR transmittal to resubmit.", true);
+    setTransmitAllStatus("Select only claims in TRANSMIT ERROR transmittals to resubmit.", true);
     return;
   }
 
@@ -1919,7 +1932,7 @@ async function runFinalizeAll() {
       const row = rows[index];
       const editButton = row.querySelector('[data-action="edit-claim"]');
       const { transmittalId, claimId } = editButton.dataset;
-      setTransmitAllStatus(`Revalidating, then finalizing claim ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
+      setTransmitAllStatus(`Finalizing claim ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
       try {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/finalize`, {
           method: "POST",
@@ -1929,11 +1942,11 @@ async function runFinalizeAll() {
           setBeaconMessage(row, "Already finalized; no changes made.");
           skipped += 1;
         } else {
-          setBeaconMessage(row, `Eligibility revalidated; final PBEF generated and saved (${result.tracking_number}).`);
+          setBeaconMessage(row, `Final PBEF generated and saved (${result.tracking_number}).`);
           finalized += 1;
         }
       } catch (error) {
-        setBeaconMessage(row, `Revalidation/finalization failed: ${error.message}`, true);
+        setBeaconMessage(row, `Finalization failed: ${error.message}`, true);
         failed += 1;
       }
     }
@@ -1946,13 +1959,75 @@ async function runFinalizeAll() {
   }
 }
 
+async function runValidateAll() {
+  const rows = getClaimsForEligibilityValidation();
+  if (!rows.length) {
+    setTransmitAllStatus("Select at least one claim in a DRAFT or TRANSMIT ERROR transmittal to revalidate.", true);
+    return;
+  }
+  const unlockToolbar = lockClaimsToolbar(validateAllButton);
+  let revalidated = 0;
+  let failed = 0;
+  setToolbarLoading(validateAllButton, true);
+  try {
+    for (let index = 0; index < rows.length && !batchStopRequested; index += 1) {
+      const row = rows[index];
+      setTransmitAllStatus(`Revalidating claim ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
+      try {
+        const result = await editorRequest(`/api/beacon/finalize-claims/${row.dataset.transmittalId}/${row.dataset.claimId}/validate`, {
+          method: "POST",
+          body: JSON.stringify({}),
+        });
+        const trackingNumber = result.tracking_number ? ` (${result.tracking_number})` : "";
+        setBeaconMessage(row, `Eligibility revalidated${trackingNumber}.`);
+        revalidated += 1;
+      } catch (error) {
+        setBeaconMessage(row, `Eligibility revalidation failed: ${error.message}`, true);
+        failed += 1;
+      }
+    }
+    setTransmitAllStatus(`${revalidated} claim${revalidated === 1 ? "" : "s"} revalidated; ${failed} failed.${failed ? " Check Beacon Message for details." : ""}${batchStopRequested ? " Batch stopped by request." : ""}`, failed > 0);
+  } finally {
+    setToolbarLoading(validateAllButton, false);
+    unlockToolbar();
+    updateSelectionControls();
+  }
+}
+
+function showValidateAllConfirm(claimCount, onConfirm) {
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-overlay">
+      <div class="modal-box">
+        <h3>Confirm Eligibility Revalidation</h3>
+        <p>Revalidate eligibility for ${claimCount} selected claim${claimCount === 1 ? "" : "s"} in DRAFT or TRANSMIT ERROR transmittals, one at a time?</p>
+        <div class="modal-actions">
+          <button class="cyber-btn" id="validateAllCancelBtn" type="button">CANCEL</button>
+          <button class="cyber-btn danger" id="validateAllConfirmBtn" type="button">YES, REVALIDATE</button>
+        </div>
+      </div>
+    </div>`;
+  function close() { closeTransmitAllConfirm(onKey); }
+  function onKey(event) { if (event.key === "Escape") close(); }
+  document.getElementById("validateAllCancelBtn").addEventListener("click", close);
+  document.getElementById("validateAllConfirmBtn").addEventListener("click", () => {
+    close();
+    onConfirm();
+  });
+  root.querySelector(".modal-overlay").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) close();
+  });
+  document.addEventListener("keydown", onKey);
+  document.getElementById("validateAllCancelBtn").focus();
+}
+
 function showFinalizeAllConfirm(claimCount, onConfirm) {
   const root = document.getElementById("modalRoot");
   root.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-box">
         <h3>Confirm Batch Auto Finalize</h3>
-        <p>Revalidate eligibility, then generate a final PBEF for ${claimCount} draft claim${claimCount === 1 ? "" : "s"}, one at a time? Claims already finalized will be skipped.</p>
+        <p>Generate a final PBEF for ${claimCount} selected draft claim${claimCount === 1 ? "" : "s"}, one at a time? Revalidate eligibility separately first. Claims already finalized will be skipped.</p>
         <div class="modal-actions">
           <button class="cyber-btn" id="finalizeAllCancelBtn" type="button">CANCEL</button>
           <button class="cyber-btn danger" id="finalizeAllConfirmBtn" type="button">YES, FINALIZE BATCH</button>
@@ -1972,6 +2047,15 @@ function showFinalizeAllConfirm(claimCount, onConfirm) {
   document.addEventListener("keydown", onKey);
   document.getElementById("finalizeAllCancelBtn").focus();
 }
+
+validateAllButton.addEventListener("click", () => {
+  const rows = getClaimsForEligibilityValidation();
+  if (!rows.length) {
+    setTransmitAllStatus("Select at least one claim in a DRAFT or TRANSMIT ERROR transmittal to revalidate.", true);
+    return;
+  }
+  showValidateAllConfirm(rows.length, runValidateAll);
+});
 
 finalizeAllButton.addEventListener("click", () => {
   const rows = getDraftClaimsForSoa();
@@ -2013,7 +2097,7 @@ transmitAllButton.addEventListener("click", () => {
 resubmitAllButton.addEventListener("click", () => {
   const { groups } = getFailedTransmittalGroups();
   if (!groups.size) {
-    setTransmitAllStatus("Select at least one claim in a TRANSMIT ERROR transmittal to resubmit.", true);
+    setTransmitAllStatus("Select only claims in TRANSMIT ERROR transmittals to resubmit.", true);
     return;
   }
   const transmittalCount = groups.size;

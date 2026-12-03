@@ -2199,6 +2199,45 @@ def resubmit_finalize_claims_transmittal(transmittal_id):
         return jsonify({"error": str(exc) or "Beacon resubmit failed."}), 502
 
 
+@app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>/validate", methods=["POST"])
+@login_required
+@track_dashboard_operation("Edit Claims")
+def validate_finalize_claim_eligibility(transmittal_id, claim_id):
+    user = current_user()
+    beacon_settings, auth_key = _beacon_edit_settings(user)
+    try:
+        with browser_session.use_auth_context(beacon_settings, key=auth_key):
+            browser_session.invalidate_auth_token()
+            transmittal = beacon_api.get_transmittal_by_id(transmittal_id) or {}
+            status = str(transmittal.get("transmittalStatusDescription") or "").strip().casefold()
+            if status not in {"draft", "transmit error"}:
+                raise ValueError("Only DRAFT or TRANSMIT ERROR transmittals can be revalidated.")
+            claims = beacon_api.get_claims(transmittal_id)
+            claim = next((row for row in claims if str(row.get("id")) == str(claim_id)), None)
+            if not claim:
+                raise LookupError("This claim does not belong to the selected transmittal.")
+            cf2 = cf2_api.get_cf2(claim_id) or claim.get("phiccF2") or {}
+            admission = cf2.get("admissionDateTime") or claim.get("admissionDateTime")
+            discharge = cf2.get("dischargeDateTime") or claim.get("dischargeDateTime")
+            if not admission or not discharge:
+                raise ValueError("Claim admission and discharge dates are required to revalidate eligibility.")
+            result = cf2_api.validate_claim_eligibility(
+                claim_id, transmittal_id, admission, discharge, force=True
+            )
+            eligibility = result.get("eligibility") or {}
+            return jsonify({
+                "revalidated": True,
+                "tracking_number": eligibility.get("trackingNumber"),
+            })
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except LookupError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except Exception as exc:
+        logger.error(f"Finalize Claims eligibility revalidation failed for claim {claim_id}: {exc}")
+        return jsonify({"error": str(exc) or "Claim eligibility revalidation failed."}), 502
+
+
 @app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>/finalize", methods=["POST"])
 @login_required
 @track_dashboard_operation("Edit Claims")
@@ -2218,13 +2257,8 @@ def finalize_finalize_claim(transmittal_id, claim_id):
             if str(cf1.get("eligibilityTrackingNumber") or "").strip():
                 return jsonify({"skipped": True, "reason": "already_finalized"})
 
-            # Auto Finalize mirrors the Beacon flow: refresh eligibility with
-            # isFinal=0 and save its status before generating the final PBEF.
-            cf2_api.validate_claim_eligibility(
-                claim_id, transmittal_id, admission, discharge, force=True
-            )
             result = cf2_api.finalize_claim_eligibility(claim_id, transmittal_id, admission, discharge)
-            return jsonify({**result, "revalidated": True})
+            return jsonify(result)
     except Exception as exc:
         logger.error(f"Finalize Claims eligibility finalize failed for claim {claim_id}: {exc}")
         return jsonify({"error": str(exc) or "Claim finalization failed."}), 502
