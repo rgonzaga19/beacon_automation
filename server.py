@@ -62,6 +62,7 @@ from app.core.logger import logger
 from app.core.version import APP_VERSION
 from app.domain.patient_record import PatientRecord
 from app.domain.date_parser import MONTHS, parse_dates
+from app.domain.manual_cf2 import parse_manual_cf2_records
 from app.domain.claim_analytics import (
     build_claim_analytics,
     classify_claim_status,
@@ -3734,13 +3735,38 @@ def cf2_start():
     user, beacon_settings, error_response = require_beacon_connection()
     if error_response:
         return error_response
-    state = _cf2_states.get(user.id)
-    if not state or not state["patient_records"]:
-        return jsonify({"error": "No patients loaded."}), 400
-    if user.id in _cf2_runs:
-        return jsonify({"error": "Automation already running."}), 409
+    settings = request.get_json(silent=True)
+    if settings is None:
+        settings = {}
+    if not isinstance(settings, dict):
+        return jsonify({"error": "Invalid CF2 automation settings."}), 400
 
-    settings = request.get_json(silent=True) or {}
+    manual_records_supplied = "manual_records" in settings
+    if manual_records_supplied:
+        if not user.is_admin:
+            return jsonify({"error": "Manual Encode is available to administrators only."}), 403
+        if user.id in _cf2_runs:
+            return jsonify({"error": "Automation already running."}), 409
+        try:
+            patient_records = parse_manual_cf2_records(
+                settings.get("manual_records"),
+                settings.get("claim_year"),
+                settings.get("claim_month"),
+            )
+        except ValueError as ex:
+            return jsonify({"error": str(ex)}), 400
+        state = {
+            "patient_records": patient_records,
+            "cf2_mode": "new_draft",
+        }
+        _cf2_states[user.id] = state
+    else:
+        state = _cf2_states.get(user.id)
+        if not state or not state["patient_records"]:
+            return jsonify({"error": "No patients loaded."}), 400
+        if user.id in _cf2_runs:
+            return jsonify({"error": "Automation already running."}), 409
+
     state["account_receivable_name"] = str(settings.get("account_receivable_name") or "").strip()
     state["account_receivable_designation"] = str(settings.get("account_receivable_designation") or "").strip()
     state["account_receivable_number"] = str(settings.get("account_receivable_number") or "").strip()
@@ -3755,7 +3781,7 @@ def cf2_start():
         "run_id": uuid.uuid4().hex,
         "server_instance": _server_instance_id,
         "mode": state["cf2_mode"],
-        "records": snapshot.get("records") or [
+        "records": [
             _cf2_resume_record(record, state["cf2_mode"])
             for record in state["patient_records"]
         ],
