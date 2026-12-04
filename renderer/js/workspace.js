@@ -2,6 +2,7 @@ const workspaceRoutes = {
   dashboard: "dashboard-home.html",
   soaExcel: "soa-excel.html",
   cf2: "cf2.html",
+  manualEncode: "manual-encode.html",
   uploadSoa: "upload-soa.html",
   cf4: "cf4.html",
   uploadDocuments: "upload-documents.html",
@@ -18,6 +19,7 @@ const workspaceLabels = {
   dashboard: "Dashboard",
   soaExcel: "SOA Generator",
   cf2: "Claim Form 2",
+  manualEncode: "Manual Encode",
   uploadSoa: "Upload SOA",
   cf4: "Claim Form 4",
   uploadDocuments: "Upload Documents",
@@ -45,6 +47,8 @@ const notificationMenu = document.getElementById("workspaceNotificationMenu");
 const themeToggle = document.getElementById("workspaceThemeToggle");
 const accountTrigger = document.getElementById("workspaceAccountTrigger");
 const accountMenu = document.getElementById("workspaceAccountMenu");
+const manualEncodeLink = document.getElementById("workspaceManualEncodeLink");
+const workspaceSearchOptions = document.getElementById("workspaceSearchOptions");
 let isAdmin = false;
 BeabotsIcons.hydrate();
 
@@ -139,7 +143,7 @@ function activateWorkspace(requestedKey, { soaTab = "individual", aboutSection =
     key = "soaExcel";
     soaTab = "batch";
   }
-  if (!workspaceRoutes[key] || (key === "users" && !isAdmin)) return;
+  if (!workspaceRoutes[key] || ((key === "users" || key === "manualEncode") && !isAdmin)) return;
 
   closeGroups();
   closeMobileMenu();
@@ -205,6 +209,7 @@ const searchableWorkspaceTools = [
   { terms: ["dashboard", "home"], key: "dashboard" },
   { terms: ["soa generator", "soa"], key: "soaExcel" },
   { terms: ["claim form 2", "cf2"], key: "cf2" },
+  { terms: ["manual encode", "manual cf2"], key: "manualEncode" },
   { terms: ["upload soa"], key: "uploadSoa" },
   { terms: ["claim form 4", "cf4"], key: "cf4" },
   { terms: ["upload documents", "document upload"], key: "uploadDocuments" },
@@ -224,7 +229,8 @@ const externalWorkspaceTools = [
 
 function findToolMatch(value, tools) {
   const normalized = value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  return tools.find((tool) => tool.terms.some((term) => term === normalized));
+  return tools.find((tool) => (tool.key !== "manualEncode" || isAdmin)
+    && tool.terms.some((term) => term === normalized));
 }
 
 function sendClaimSearch(frame, query) {
@@ -396,9 +402,16 @@ function updateWorkspaceProfile(user) {
     isAdmin = Boolean(user.is_admin);
     updateWorkspaceProfile(user);
     document.getElementById("workspaceUsersLink").hidden = !isAdmin;
+    manualEncodeLink.hidden = !isAdmin;
+    if (isAdmin) {
+      const option = document.createElement("option");
+      option.value = "Manual Encode";
+      workspaceSearchOptions.append(option);
+    }
 
     const initialKey = location.hash.slice(1) || "dashboard";
-    if (initialKey === "aboutContact") activateWorkspace("about", { aboutSection: "contact" });
+    if (initialKey === "manualEncode" && !isAdmin) activateWorkspace("dashboard");
+    else if (initialKey === "aboutContact") activateWorkspace("about", { aboutSection: "contact" });
     else activateWorkspace(initialKey);
   } catch {
     redirectToLogin();

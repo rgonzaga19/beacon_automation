@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1424">
+  <title>Manual Encode</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    body { margin:0; background:var(--bg-dark); color:var(--text-pri); font-family:var(--font-ui); --wrap:1600px; --text-sec:#b8c5d6; font-size:14px; line-height:1.45; }
+    html[data-theme="light"] body { --text-sec:#52637a; }
+    [hidden] { display:none !important; }
+    .manual-page { height:100vh; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+
+    .manual-main { box-sizing:border-box; width:100%; max-width:var(--wrap); margin:0 auto; padding:12px 28px 24px; flex:1; min-height:0; display:flex; flex-direction:column; gap:14px; overflow-x:hidden; overflow-y:auto; }
+
+    /* ---- cards ---- */
+    .manual-card { min-width:0; padding:18px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); }
+    .manual-card h2 { margin:0; color:var(--text-pri); font-size:15px; }
+
+    /* ---- setup ---- */
+    .manual-setup { display:grid; grid-template-columns:minmax(280px,.8fr) minmax(360px,1.2fr); gap:16px; align-items:stretch; }
+    .setup-panel { display:flex; flex-direction:column; min-width:0; padding:18px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
+    .manual-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .manual-field { min-width:0; }
+    .manual-field label { display:block; margin-bottom:6px; color:var(--text-sec); font-size:12px; font-weight:700; }
+    .manual-field input,.manual-field select,.manual-field textarea,.paste-names { box-sizing:border-box; width:100%; min-height:42px; padding:9px 12px; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); font:14px var(--font-ui); }
+    .manual-field input:focus,.manual-field select:focus,.manual-field textarea:focus,.paste-names:focus,.rows-table input:focus,.rows-table textarea:focus { border-color:var(--accent); outline:2px solid var(--accent-soft); }
+    .paste-names { min-height:84px; resize:vertical; }
+    .manual-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; }
+    .manual-actions button { min-height:42px; }
+    .account-summary { margin-top:14px; padding:12px 13px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); }
+    .account-summary-label { color:var(--text-sec); font-size:11px; font-weight:800; letter-spacing:.45px; }
+    .account-summary-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:3px; }
+    .account-summary-name { min-width:0; overflow-wrap:anywhere; color:var(--accent); font-size:13px; font-weight:750; text-transform:uppercase; }
+    .account-edit { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; padding:3px 4px; color:var(--accent); background:transparent; border:0; font:600 12px var(--font-ui); cursor:pointer; }
+    .account-edit:hover { color:var(--text-pri); }
+    .account-dialog { width:min(420px,calc(100vw - 32px)); max-width:calc(100vw - 32px); padding:0; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:0 24px 70px rgba(0,0,0,.4); }
+    .account-dialog::backdrop { background:rgba(5,10,20,.68); backdrop-filter:blur(3px); }
+    .account-dialog form { padding:20px; }
+    .account-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+    .account-dialog-head h2 { margin:0; color:var(--text-pri); font-size:16px; }
+    .account-dialog-close { width:32px; height:32px; color:var(--text-sec); background:transparent; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:20px; cursor:pointer; }
+    .account-dialog .manual-field + .manual-field { margin-top:12px; }
+    .account-dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+    .manual-status { min-height:20px; margin:14px 0 0; color:var(--text-sec); font-size:13px; }
+    .manual-status.error { color:var(--error); }
+    .manual-status:empty { display:none; }
+
+    /* ---- patient rows ---- */
+    .rows-count { padding:6px 12px; color:var(--accent); background:var(--accent-soft); border-radius:999px; font-size:12.5px; font-weight:800; white-space:nowrap; }
+    .rows-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .rows-legend { margin:8px 0 0; color:var(--text-sec); font-size:12px; line-height:1.4; }
+    .rows-legend b { color:var(--error); }
+    .manual-disclaimer { display:flex; gap:10px; margin:14px 0 0; padding:10px 14px; color:var(--warning); background:color-mix(in srgb,var(--warning) 10%,var(--bg-card)); border:1px solid color-mix(in srgb,var(--warning) 35%,var(--border)); border-radius:var(--radius-md); font-size:12.5px; }
+    .manual-disclaimer::before { content:"ⓘ"; font-weight:800; }
+
+    .bulk-fill { margin-top:14px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
+    .bulk-fill > summary { display:flex; align-items:center; gap:10px; padding:12px 16px; color:var(--text-pri); font-size:13.5px; font-weight:700; list-style:none; cursor:pointer; }
+    .bulk-fill > summary::-webkit-details-marker { display:none; }
+    .bulk-fill > summary small { color:var(--text-sec); font-weight:500; font-size:12.5px; }
+    .bulk-fill > summary::after { content:"▾"; margin-left:auto; color:var(--accent); }
+    .bulk-fill[open] > summary::after { content:"▴"; }
+    .bulk-body { padding:0 16px 16px; }
+    .bulk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+    .bulk-foot { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:14px; }
+    .bulk-foot label { display:inline-flex; align-items:center; gap:8px; color:var(--text-sec); font-size:13px; cursor:pointer; }
+    .bulk-foot input { width:16px; height:16px; accent-color:var(--accent); }
+
+    .rows-empty { margin-top:16px; padding:34px 22px; color:var(--text-sec); background:var(--bg-card); border:2px dashed var(--border); border-radius:var(--radius-md); font-size:14px; text-align:center; }
+    .rows-table-wrap { max-height:68vh; margin-top:16px; overflow:auto; border:1px solid var(--border); border-radius:var(--radius-md); }
+    .rows-table { width:100%; min-width:1210px; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+    .rows-table th,.rows-table td { padding:10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+    .rows-table th { position:sticky; top:0; z-index:3; color:var(--text-sec); background:var(--bg-card); font-size:11.5px; letter-spacing:.2px; white-space:nowrap; }
+    .rows-table th.req::after { content:" *"; color:var(--error); }
+    .rows-table td { background:var(--bg-panel); }
+    .rows-table tbody tr:hover td { background:color-mix(in srgb,var(--accent) 5%,var(--bg-panel)); }
+    .rows-table tbody tr:last-child td { border-bottom:0; }
+    /* keep the patient name visible while scrolling sideways */
+    .rows-table th:nth-child(2),.rows-table td:nth-child(2) { position:sticky; left:0; z-index:2; box-shadow:1px 0 0 var(--border); }
+    .rows-table th:nth-child(2) { z-index:4; }
+    .rows-table input,.rows-table textarea { box-sizing:border-box; width:100%; min-height:40px; padding:8px 10px; color:var(--text-pri); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); font:13px var(--font-ui); }
+    .rows-table input[type="time"] { min-width:108px; }
+    .rows-table .col-pin { width:135px; }
+    .rows-table .col-name { width:205px; }
+    .rows-table .col-doctor { width:185px; }
+    .rows-table .col-accreditation { width:140px; }
+    .rows-table .col-dates { width:210px; }
+    .rows-table .col-time { width:120px; }
+    .rows-table .col-action { width:90px; }
+    .row-remove { min-height:36px; padding:0 12px; color:var(--text-sec); background:transparent; border:1px solid var(--border); border-radius:var(--radius-sm); font:600 12px var(--font-ui); cursor:pointer; }
+    .row-remove:hover { color:var(--error); border-color:var(--error); }
+    .row-remove:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .scroll-hint { margin:8px 0 0; color:var(--text-sec); font-size:12px; }
+    .queue-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
+    .queue-footer p { margin:0; color:var(--text-sec); font-size:12.5px; }
+
+    @media(max-width:900px) { .manual-setup { grid-template-columns:1fr; } }
+    @media(max-width:520px) {
+      .manual-main { gap:12px; padding:10px 14px 20px; }
+      .manual-card { padding:14px; }
+      .manual-grid { grid-template-columns:1fr; }
+      .rows-head,.queue-footer { align-items:flex-start; flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="manual-page">
+    <main class="manual-main">
+      <section class="manual-card" aria-label="New Draft setup">
+        <div class="manual-setup">
+          <div class="setup-panel">
+            <div class="manual-grid">
+              <div class="manual-field"><label for="claimYear">Claim year</label><select id="claimYear"></select></div>
+              <div class="manual-field"><label for="claimMonth">Claim month</label><select id="claimMonth"></select></div>
+            </div>
+            <div class="account-summary">
+              <div class="account-summary-label">ACCOUNT RECEIVABLE</div>
+              <div class="account-summary-row">
+                <span class="account-summary-name" id="accountReceivableSummary">Not configured</span>
+                <button class="account-edit" id="editAccountReceivable" type="button" aria-haspopup="dialog" aria-controls="accountReceivableDialog"><span aria-hidden="true">✎</span> Edit</button>
+              </div>
+            </div>
+          </div>
+          <div class="setup-panel">
+            <div class="manual-field">
+              <label for="pastedNames">Paste patient names</label>
+              <textarea class="paste-names" id="pastedNames" rows="4" placeholder="Patient One&#10;Patient Two&#10;Patient Three"></textarea>
+            </div>
+            <div class="manual-actions">
+              <button class="solid-btn" id="addPastedNames" type="button">Create rows from names</button>
+              <button class="cyber-btn" id="addBlankRow" type="button">Add blank row</button>
+            </div>
+          </div>
+        </div>
+        <p class="manual-status" id="manualStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="manual-card" aria-labelledby="rowsTitle">
+        <div class="rows-head">
+          <h2 id="rowsTitle">Patient rows</h2>
+          <span class="rows-count" id="rowCount">0 patients</span>
+        </div>
+        <p class="rows-legend"><b>*</b> Required: PIN, patient, nephrologist, accreditation and treatment dates. Enter treatment days separated by commas; blank times default to 12:00 AM–12:00 PM.</p>
+
+        <details class="bulk-fill" id="bulkFill" hidden>
+          <summary>Same details for many patients? <small>Fill them into every row at once</small></summary>
+          <div class="bulk-body">
+            <div class="bulk-grid">
+              <div class="manual-field"><label for="bulkDoctor">Attending nephrologist</label><input id="bulkDoctor" type="text"></div>
+              <div class="manual-field"><label for="bulkAccreditation">Accreditation no.</label><input id="bulkAccreditation" type="text"></div>
+              <div class="manual-field"><label for="bulkAdmission">Admission time</label><input id="bulkAdmission" type="time" step="60"></div>
+              <div class="manual-field"><label for="bulkDischarge">Discharge time</label><input id="bulkDischarge" type="time" step="60"></div>
+            </div>
+            <div class="bulk-foot">
+              <button class="cyber-btn" id="bulkApply" type="button">Fill rows</button>
+              <label><input type="checkbox" id="bulkOnlyEmpty" checked> Only fill empty cells (keep what I already typed)</label>
+              <span class="manual-card-copy" id="bulkStatus" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </details>
+
+        <div class="rows-empty" id="rowsEmpty">No patients yet. Paste names above or add a blank row to begin.</div>
+        <div class="rows-table-wrap" id="rowsTableWrap" hidden>
+          <table class="rows-table">
+            <thead>
+              <tr>
+                <th class="col-pin req">Member PIN</th>
+                <th class="col-name req">Name of patient</th>
+                <th class="col-doctor req">Attending nephrologist</th>
+                <th class="col-accreditation req">Accreditation no.</th>
+                <th class="col-dates req">Treatment dates</th>
+                <th class="col-time">Admission time</th>
+                <th class="col-time">Discharge time</th>
+                <th class="col-action">Action</th>
+              </tr>
+            </thead>
+            <tbody id="patientRows"></tbody>
+          </table>
+        </div>
+        <div class="queue-footer">
+          <p>Rows stay on this page only and are not sent to Beacon.</p>
+          <button class="cyber-btn" id="clearRows" type="button" disabled>Clear rows</button>
+        </div>
+        <div class="manual-disclaimer">Backend automation is not connected yet. This page only collects and edits New Draft data in the browser.</div>
+      </section>
+    </main>
+    <dialog class="account-dialog" id="accountReceivableDialog" aria-labelledby="accountReceivableDialogTitle">
+      <form id="accountReceivableForm">
+        <div class="account-dialog-head">
+          <h2 id="accountReceivableDialogTitle">Account Receivable</h2>
+          <button class="account-dialog-close" id="closeAccountReceivable" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <div class="manual-field"><label for="accountReceivableName">Name</label><input id="accountReceivableName" type="text" autocomplete="name"></div>
+        <div class="manual-field"><label for="accountReceivableDesignation">Designation</label><input id="accountReceivableDesignation" type="text"></div>
+        <div class="manual-field"><label for="accountReceivableNumber">Number</label><input id="accountReceivableNumber" type="tel" inputmode="tel"></div>
+        <div class="account-dialog-actions">
+          <button class="cyber-btn" id="cancelAccountReceivable" type="button">Cancel</button>
+          <button class="solid-btn" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+  <script src="js/manual-encode.js"></script>
+  <script>
+    /* Optional helper: fills the same value into a column of every patient row.
+       It only sets values and fires normal input/change events, so manual-encode.js is untouched. */
+    (function () {
+      try {
+        var body = document.getElementById("patientRows");
+        var wrap = document.getElementById("rowsTableWrap");
+        var panel = document.getElementById("bulkFill");
+        if (!body || !panel) return;
+        var columns = [
+          { input: "bulkDoctor", cls: "col-doctor", nth: 0 },
+          { input: "bulkAccreditation", cls: "col-accreditation", nth: 0 },
+          { input: "bulkAdmission", cls: "col-time", nth: 0 },
+          { input: "bulkDischarge", cls: "col-time", nth: 1 },
+        ];
+        var headers = Array.prototype.slice.call(document.querySelectorAll(".rows-table thead th"));
+        function indexOfColumn(c) {
+          var matches = headers.filter(function (th) { return th.classList.contains(c.cls); });
+          return matches[c.nth] ? headers.indexOf(matches[c.nth]) : -1;
+        }
+        function sync() { panel.hidden = !body.children.length; }
+        new MutationObserver(sync).observe(body, { childList: true });
+        if (wrap) new MutationObserver(sync).observe(wrap, { attributes: true, attributeFilter: ["hidden"] });
+        sync();
+        function setValue(field, value) {
+          field.value = value;
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+          field.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        document.getElementById("bulkApply").addEventListener("click", function () {
+          var onlyEmpty = document.getElementById("bulkOnlyEmpty").checked;
+          var filled = 0;
+          columns.forEach(function (c) {
+            var value = document.getElementById(c.input).value.trim();
+            var idx = indexOfColumn(c);
+            if (!value || idx < 0) return;
+            Array.prototype.forEach.call(body.children, function (row) {
+              var cell = row.children[idx];
+              var field = cell && cell.querySelector("input,textarea");
+              if (!field || (onlyEmpty && field.value.trim())) return;
+              setValue(field, value);
+              filled += 1;
+            });
+          });
+          document.getElementById("bulkStatus").textContent = filled
+            ? "Filled " + filled + " cell" + (filled === 1 ? "" : "s") + "."
+            : "Nothing to fill. Type a value above first, or untick “Only fill empty cells”.";
+        });
+      } catch (error) { /* helper is optional; the page works without it */ }
+    })();
+  </script>
+</body>
+</html>
