@@ -199,6 +199,15 @@
   .col-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
   .col-letter { width: 26px; height: 26px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: var(--radius-sm); font-size: 12px; font-weight: 800; }
   .col-name { color: var(--text-pri); font-size: 12.5px; font-weight: 700; }
+  .col-heading { display:flex; min-height:24px; align-items:center; gap:0; }
+  .draft-title-settings-trigger { position:relative; display:grid; width:24px; height:24px; place-items:center; margin-left:auto; padding:0; color:var(--text-sec); background:transparent; border:1px solid transparent; border-radius:var(--radius-sm); cursor:pointer; }
+  .draft-title-settings-trigger:hover:not(:disabled) { color:var(--accent); background:var(--accent-soft); border-color:var(--border); }
+  .draft-title-settings-trigger:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .draft-title-settings-trigger:disabled { opacity:.6; cursor:wait; }
+  .draft-title-settings-trigger svg { width:15px; height:15px; }
+  .draft-title-new-badge { position:absolute; top:-8px; right:-10px; padding:2px 4px; color:#fff; background:#e05252; border-radius:999px; font-size:8px; font-weight:800; letter-spacing:.25px; line-height:1; pointer-events:none; animation:draft-title-new-pulse 1.8s ease-in-out infinite; }
+  @keyframes draft-title-new-pulse { 50% { transform:scale(1.12); box-shadow:0 0 0 3px color-mix(in srgb, #e05252 20%, transparent); } }
+  @media (prefers-reduced-motion:reduce) { .draft-title-new-badge { animation:none; } }
   .col-tag { margin-left: 6px; color: var(--text-sec); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
   .col-note { display: block; margin-top: 2px; color: var(--text-sec); font-size: 11.5px; line-height: 1.45; }
 
@@ -207,6 +216,8 @@
     padding: 2px 0; color: var(--accent); background: transparent; border: 0;
     font: 600 12px var(--font-ui); text-align: left; cursor: pointer;
   }
+  .template-link-new { position:relative; padding-right:28px; }
+  .template-link-new .draft-title-new-badge { top:-7px; right:-8px; }
   .template-link:hover { color: var(--text-pri); text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- Drop zone: the primary element before upload ---------- */
@@ -443,6 +454,10 @@
 
   /* ---------- User Guide modal ---------- */
   .guide-modal .modal-box { max-width: 780px; max-height: 80vh; overflow-y: auto; padding: var(--gap-3) 26px; box-shadow: none; }
+  .draft-title-modal .modal-box { width:min(440px, calc(100vw - 32px)); }
+  .draft-title-modal h2 { margin:0 0 6px; color:var(--text-pri); font:700 16px var(--font-ui); }
+  .draft-title-modal p { margin:0 0 16px; color:var(--text-sec); font-size:12px; line-height:1.5; }
+  .draft-title-modal .modal-actions { margin-top:18px; }
   .guide-modal h2 {
     font-family: var(--font-ui); text-align: left; color: var(--text-pri);
     font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
@@ -514,10 +529,10 @@
               <button class="guide-link" id="guideCardNew" type="button" data-guide-mode="new_draft" aria-label="View new draft workflow guide"><span class="icon-flat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span>Guide</button>
             </div>
             <ul class="col-spec">
-              <li class="col-row"><span class="col-letter">A</span><div><span class="col-name">Draft Title</span><span class="col-tag">Optional</span><span class="col-note">Up to 50 characters. Leave blank to use the patient name and treatment dates.</span></div></li>
+              <li class="col-row"><span class="col-letter">A</span><div><div class="col-heading"><span class="col-name">Draft Title</span><span class="col-tag">Optional</span><button class="draft-title-settings-trigger" id="draftTitleSettingsBtn" type="button" title="New feature: draft title settings" aria-label="Draft title settings" aria-haspopup="dialog" aria-controls="modalRoot" disabled><i data-lucide="settings" data-icon-size="14" aria-hidden="true"></i><span class="draft-title-new-badge" id="draftTitleNewBadge" aria-hidden="true">NEW</span></button></div><span class="col-note">Generated titles are limited to 50 characters. Use settings to choose their format.</span></div></li>
               <li class="col-row"><span class="col-letter">B</span><div><span class="col-name">Member PIN</span><span class="col-note">A new Beacon draft will be created for each patient.</span></div></li>
             </ul>
-            <button class="template-link" id="downloadTemplateLinkNew" type="button" data-mode="new_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span>Download new draft template</button>
+            <button class="template-link template-link-new" id="downloadTemplateLinkNew" type="button" data-mode="new_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span><span>Download new draft template</span><span class="draft-title-new-badge" aria-hidden="true">NEW</span></button>
             <button class="dropzone draft-upload-btn" id="uploadBtnNew" type="button" data-mode="new_draft">
               <span class="dz-icon icon-flat"><svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
               <span class="dz-text"><span class="dz-title"><span class="dz-idle">Drop new draft workbook here</span><span class="dz-loaded">Replace workbook</span></span><span class="dz-sub dz-idle">or click to browse · .xlsx, .xls, .xlsm</span></span>

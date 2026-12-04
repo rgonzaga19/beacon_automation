@@ -73,7 +73,12 @@ from app.domain.claim_analytics import (
 from app.domain.time_parser import parse_time_range, format_beacon_time
 from app.domain.cf2_mapper import build_cf2_data
 from app.automation.cf2 import CF2Automation
-from app.automation.draft_title import MAX_TITLE_LENGTH
+from app.automation.draft_title import (
+    MAX_TITLE_LENGTH,
+    DRAFT_TITLE_DATE_FORMATS,
+    DRAFT_TITLE_NAME_FORMATS,
+    normalize_draft_title_settings,
+)
 from app.automation.soa import SOAAutomation, _find_soa_file
 from app.automation.beacon import run as beacon_run
 from app.automation import beacon as beacon_automation
@@ -1686,6 +1691,33 @@ def cf2_account_receivable_settings():
     return jsonify(all_settings["account_receivable"])
 
 
+@app.route("/api/cf2/draft-title-settings", methods=["GET", "POST"])
+@login_required
+def cf2_draft_title_settings():
+    settings = get_or_create_user_settings(current_user())
+    all_settings = dict(settings.cf4_settings or {})
+    if request.method == "GET":
+        return jsonify(normalize_draft_title_settings(all_settings.get("cf2_draft_title")))
+
+    data = request.get_json(silent=True) or {}
+    if (
+        not isinstance(data.get("name_format"), str)
+        or data["name_format"] not in DRAFT_TITLE_NAME_FORMATS
+    ):
+        return jsonify({"error": "Choose a valid draft title name format."}), 400
+    if (
+        not isinstance(data.get("date_format"), str)
+        or data["date_format"] not in DRAFT_TITLE_DATE_FORMATS
+    ):
+        return jsonify({"error": "Choose a valid draft title date format."}), 400
+
+    title_settings = normalize_draft_title_settings(data)
+    all_settings["cf2_draft_title"] = title_settings
+    settings.cf4_settings = all_settings
+    db.session.commit()
+    return jsonify(title_settings)
+
+
 @app.route("/api/settings", methods=["POST"])
 @login_required
 def post_settings():
@@ -3138,8 +3170,11 @@ def _analyze_workbook(workbook, claim_year, claim_month=None, mode="new_draft"):
     draft_title_column = find_header("draft title", "draft title optional") if mode == "new_draft" else None
     if mode == "new_draft" and draft_title_column:
         if draft_title_column != 1:
-            raise ValueError("In the New Draft template, DRAFT TITLE (OPTIONAL) must be in column A.")
-        # Current New Draft template: the optional title was inserted as
+            raise ValueError(
+                "In legacy New Draft workbooks with a DRAFT TITLE column, "
+                "that column must be in column A."
+            )
+        # Legacy New Draft template: the optional title was inserted as
         # column A, shifting the original fields one column to the right.
         draft_title_column = 1
         identifier_column = 2
@@ -3217,8 +3252,8 @@ def _analyze_workbook(workbook, claim_year, claim_month=None, mode="new_draft"):
     )
 
     for row in range(2, sheet.max_row + 1):
-        # Column positions are read from headers so the optional New Draft
-        # title column can be added without changing Existing Draft files.
+        # Header lookups keep legacy New Draft workbooks with an optional
+        # title column compatible with the current title-free template.
         patient = sheet.cell(row=row, column=patient_column).value
         identifier = sheet.cell(row=row, column=identifier_column).value
         doctor = sheet.cell(row=row, column=doctor_column).value
@@ -3557,6 +3592,7 @@ def _run_cf2_automation(user_id, beacon_settings, state, stop_event):
                 account_receivable_name=state.get("account_receivable_name", ""),
                 account_receivable_designation=state.get("account_receivable_designation", ""),
                 account_receivable_number=state.get("account_receivable_number", ""),
+                draft_title_settings=state.get("draft_title_settings", {}),
                 progress_callback=lambda phase, message="": emit_progress(
                     automation._progress_record,
                     automation._progress_current,
@@ -3665,6 +3701,10 @@ def cf2_start():
     state["account_receivable_name"] = str(settings.get("account_receivable_name") or "").strip()
     state["account_receivable_designation"] = str(settings.get("account_receivable_designation") or "").strip()
     state["account_receivable_number"] = str(settings.get("account_receivable_number") or "").strip()
+    saved_settings = get_or_create_user_settings(user).cf4_settings or {}
+    state["draft_title_settings"] = normalize_draft_title_settings(
+        saved_settings.get("cf2_draft_title")
+    )
 
     existing_row = db.session.get(Cf2TaskSnapshot, user.id)
     snapshot = dict(existing_row.snapshot) if existing_row and existing_row.snapshot else {}
@@ -4671,6 +4711,7 @@ def _run_all_automation(user_id, beacon_settings, records, soa_folder, cf2_setti
                 account_receivable_name=cf2_settings["account_receivable_name"],
                 account_receivable_designation=cf2_settings["account_receivable_designation"],
                 account_receivable_number=cf2_settings["account_receivable_number"],
+                draft_title_settings=cf2_settings["draft_title_settings"],
             )
             try:
                 for index, record in enumerate(records, start=1):
@@ -5083,6 +5124,9 @@ def run_all_start():
         "account_receivable_number": str(request.form.get("account_receivable_number") or "").strip(),
     }
     user_settings = get_or_create_user_settings(user)
+    ar_values["draft_title_settings"] = normalize_draft_title_settings(
+        (user_settings.cf4_settings or {}).get("cf2_draft_title")
+    )
     cf4_settings = {**DEFAULT_CF4_SETTINGS, **(user_settings.cf4_settings or {})}
     generate_soa = True
     stop_event = threading.Event()

@@ -9,7 +9,11 @@ from app.automation.draft import (
     run_create_draft_flow,
     InvalidMemberPinError,
 )
-from app.automation.draft_title import MAX_TITLE_LENGTH, build_draft_title
+from app.automation.draft_title import (
+    MAX_TITLE_LENGTH,
+    build_draft_title,
+    normalize_draft_title_settings,
+)
 from app.core.logger import logger
 
 # Guard against print() crashing an otherwise-successful patient run.
@@ -73,10 +77,11 @@ class CF2Automation:
 
     def __init__(self, mode="new_draft", progress_callback=None,
                  account_receivable_name="", account_receivable_designation="",
-                 account_receivable_number=""):
+                 account_receivable_number="", draft_title_settings=None):
         self.account_receivable_name = str(account_receivable_name or "").strip()
         self.account_receivable_designation = str(account_receivable_designation or "").strip()
         self.account_receivable_number = str(account_receivable_number or "").strip()
+        self.draft_title_settings = normalize_draft_title_settings(draft_title_settings)
         # "new_draft" (default): fill_cf2() creates a brand-new Beacon
         # draft via Create Draft + Add Claims, using each row's Member
         # PIN — the original behavior, unchanged.
@@ -296,7 +301,12 @@ class CF2Automation:
         discharge_date = data.last_treatment.strftime("%m/%d/%Y")
         draft_title = str(data.draft_title or "").strip()
         if not draft_title:
-            draft_title = build_draft_title(data.patient_name, data.first_treatment, data.last_treatment)
+            draft_title = build_draft_title(
+                data.patient_name,
+                data.first_treatment,
+                data.last_treatment,
+                **self.draft_title_settings,
+            )
         elif len(draft_title) > MAX_TITLE_LENGTH:
             print(
                 f"WARNING: Custom draft title exceeds {MAX_TITLE_LENGTH} chars "

@@ -16,6 +16,13 @@ const MONTH_NAMES = [
 // ---------------------------------------------------------------------------
 const claimYearSelect = document.getElementById("claimYear");
 const claimMonthSelect = document.getElementById("claimMonth");
+const draftTitleSettingsButton = document.getElementById("draftTitleSettingsBtn");
+const defaultDraftTitleSettings = { name_format: "full_name", date_format: "numeric" };
+let draftTitleSettings = { ...defaultDraftTitleSettings };
+let draftTitleSettingsSave = Promise.resolve(true);
+let draftTitleSettingsLoading = true;
+let draftTitleSettingsSaving = false;
+let cf2RunActive = false;
 
 for (let y = 2024; y < 2036; y++) {
   const opt = document.createElement("option");
@@ -32,6 +39,106 @@ MONTH_NAMES.forEach((m) => {
   claimMonthSelect.appendChild(opt);
 });
 claimMonthSelect.value = MONTH_NAMES[new Date().getMonth()];
+
+async function loadDraftTitleSettings() {
+  try {
+    const saved = await fetchJSON("/api/cf2/draft-title-settings");
+    if (saved.error) throw new Error(saved.error);
+    draftTitleSettings = {
+      name_format: saved.name_format || defaultDraftTitleSettings.name_format,
+      date_format: saved.date_format || defaultDraftTitleSettings.date_format,
+    };
+  } catch (error) {
+    showModal("Settings Unavailable", `Unable to load your draft title preferences.\n\n${error.message}`);
+  } finally {
+    draftTitleSettingsLoading = false;
+    draftTitleSettingsButton.disabled = cf2RunActive || draftTitleSettingsSaving;
+  }
+}
+
+async function saveDraftTitleSettings(settings) {
+  draftTitleSettingsSaving = true;
+  draftTitleSettingsButton.disabled = true;
+  try {
+    const saved = await fetchJSON("/api/cf2/draft-title-settings", {
+      method: "POST",
+      body: JSON.stringify(settings),
+    });
+    if (saved.error) throw new Error(saved.error);
+    draftTitleSettings = settings;
+    return true;
+  } catch (error) {
+    showModal("Save Failed", `Unable to save draft title preferences.\n\n${error.message}`);
+    return false;
+  } finally {
+    draftTitleSettingsSaving = false;
+    draftTitleSettingsButton.disabled = cf2RunActive || draftTitleSettingsLoading;
+  }
+}
+
+function openDraftTitleSettingsModal() {
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+    <div class="modal-overlay draft-title-modal">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="draftTitleModalHeading">
+        <h2 id="draftTitleModalHeading">Draft Title Format</h2>
+        <p>Choose how generated draft remarks use the patient name and first/last treatment dates. Your preferences are saved to your account.</p>
+        <div class="field-group">
+          <label for="draftTitleNameFormat">Patient name</label>
+          <select id="draftTitleNameFormat">
+            <option value="full_name">Full patient name</option>
+            <option value="last_name">Last name only</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="draftTitleDateFormat">Treatment date format</label>
+          <select id="draftTitleDateFormat">
+            <option value="numeric">Numeric · 12/07-12/2026</option>
+            <option value="month_full">Full month · DECEMBER 07-12, 2026</option>
+            <option value="month_abbr">Abbreviated · DEC 07-12</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="cyber-btn" id="draftTitleCancelBtn" type="button">Cancel</button>
+          <button class="solid-btn" id="draftTitleSaveBtn" type="button">Save</button>
+        </div>
+      </div>
+    </div>`;
+
+  const nameSelect = document.getElementById("draftTitleNameFormat");
+  const dateSelect = document.getElementById("draftTitleDateFormat");
+  const cancelButton = document.getElementById("draftTitleCancelBtn");
+  const saveButton = document.getElementById("draftTitleSaveBtn");
+  nameSelect.value = draftTitleSettings.name_format;
+  dateSelect.value = draftTitleSettings.date_format;
+  cancelButton.addEventListener("click", () => {
+    draftTitleSettingsSave = Promise.resolve(true);
+    root.innerHTML = "";
+  });
+  saveButton.addEventListener("click", async () => {
+    const settings = {
+      name_format: nameSelect.value,
+      date_format: dateSelect.value,
+    };
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    draftTitleSettingsSave = saveDraftTitleSettings(settings);
+    if (await draftTitleSettingsSave) {
+      root.innerHTML = "";
+    } else {
+      draftTitleSettingsSave = Promise.resolve(true);
+      saveButton.disabled = false;
+      cancelButton.disabled = false;
+    }
+  });
+}
+
+const draftTitleSettingsReady = loadDraftTitleSettings();
+draftTitleSettingsButton.addEventListener("click", async () => {
+  await draftTitleSettingsReady;
+  if (cf2RunActive || draftTitleSettingsSaving) return;
+  openDraftTitleSettingsModal();
+});
 
 // ---------------------------------------------------------------------------
 // New Draft / Existing Draft mode toggle
@@ -68,7 +175,7 @@ function resetWorkflowCards() {
 
 const MODE_HINTS = {
   new_draft:
-    'Column A is an optional <strong>Draft Title</strong>; Column B is the patient\'s <strong>Member PIN</strong>.',
+    'Click <strong>Draft Title</strong> to configure generated remarks. Column A of the workbook is the patient\'s <strong>Member PIN</strong>.',
   existing_draft:
     'Column A of the template is the <strong>Transmittal No.</strong> of a draft that already exists in Beacon — this searches for it instead of creating one.',
 };
@@ -158,7 +265,6 @@ const logDrawer = document.getElementById("logDrawer");
 const logDrawerToggle = document.getElementById("logDrawerToggle");
 const logDrawerPreview = document.getElementById("logDrawerPreview");
 let logBox = summaryLogBox;
-let cf2RunActive = false;
 let cf2LogStopTimer = null;
 let lastDetailLine = "";
 let lastDetailAt = 0;
@@ -506,7 +612,7 @@ async function handleWorkbookUpload(fileOrPath) {
     log(`${record.identifier_label}: ${record.identifier}`);
     log(`Patient     : ${record.patient_name}`);
     if (currentMode === "new_draft") {
-      log(`Draft Title : ${record.draft_title || "(generated from patient name and treatment dates)"}`);
+      log(`Draft Title : ${record.draft_title || "(generated from your saved title preferences)"}`);
     }
     log(`Doctor      : ${record.doctor}`);
     log(`Accred. No. : ${record.accreditation_no}`);
@@ -616,7 +722,7 @@ document.querySelectorAll(".template-link[data-mode]").forEach((button) => {
 // ---------------------------------------------------------------------------
 const GUIDE_STEP_3 = {
   new_draft:
-    "Add Member's pin (if dependent add slash at the end).\n" +
+    "Add Member's pin in column A (if dependent add slash at the end).\n" +
     "Only edit the patient information.\n" +
     "Do not change headers, column names,\n" +
     "column order or file format.\n" +
@@ -663,20 +769,20 @@ function buildCurrentGuideSteps(mode = currentMode) {
       description: isNewDraft
         ? "Use New Draft when Beacon must create a new claim for each patient."
         : "Use Existing Draft when the claim is already in Beacon and must be located by transmittal number.",
-      note: isNewDraft ? "Column A may contain a custom Draft Title; Column B must contain the Member PIN." : "Column A must contain the existing Transmittal No.",
+      note: isNewDraft ? "Click Draft Title in the setup card to choose the generated name and date format." : "Column A must contain the existing Transmittal No.",
     },
     {
       title: "Download the matching template",
-      description: "Download the template from the matching workflow section. New Draft begins with an optional Draft Title; Existing Draft begins with its Transmittal No.",
+      description: "Download the template from the matching workflow section. New Draft begins with the Member PIN; Existing Draft begins with its Transmittal No.",
       note: "Do not use the Existing Draft template for New Draft or vice versa.",
     },
     {
       title: isNewDraft ? "Complete the New Draft template" : "Complete the Existing Draft template",
       description: isNewDraft
-        ? "Column A is an optional Draft Title, B is Member PIN, C is patient name, D is doctor, E is accreditation number, and F is treatment dates. Optional time and PX contact fields follow."
+        ? "Column A is Member PIN, B is patient name, C is doctor, D is accreditation number, and E is treatment dates. Optional time and PX contact fields follow."
         : "Column A is the existing Transmittal No., B is patient name, C is doctor, D is accreditation number, and E is treatment dates. Optional time and PX contact fields follow.",
       note: isNewDraft
-        ? "Draft Title is optional and limited to 50 characters. Leave it blank to generate the title from the patient name and treatment dates."
+        ? "Draft title format preferences are opened from the Draft Title row in the setup card."
         : "Keep Sheet1, headers, column order, and file format unchanged.",
     },
     {
@@ -839,6 +945,7 @@ function setControlsRunning(running) {
   modeToggleButtons.forEach((button) => { button.disabled = running; });
   claimYearSelect.disabled = running;
   claimMonthSelect.disabled = running;
+  draftTitleSettingsButton.disabled = running || draftTitleSettingsLoading || draftTitleSettingsSaving;
   clearBtn.disabled = running;
   updateStartState();
 }
@@ -852,6 +959,7 @@ startBtn.addEventListener("click", async () => {
   }
 
   if (!hasPatientRecords) return; // matches: if len(patient_records) == 0: return
+  if (!(await draftTitleSettingsSave)) return;
 
   if (cf2LogStopTimer) clearTimeout(cf2LogStopTimer);
   cf2RunActive = true;
