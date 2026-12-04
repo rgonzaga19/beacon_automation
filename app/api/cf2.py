@@ -1303,27 +1303,34 @@ def to_date_signed_iso(local_date):
     return (d - timedelta(days=1)).strftime("%Y-%m-%dT16:00:00Z")
 
 
+def format_esoa_signatory_date(local_date):
+    """Format an eSOA signatory date using Beacon's captured MM-DD-YYYY format."""
+    d = local_date.date() if hasattr(local_date, "date") else local_date
+    return d.strftime("%m-%d-%Y")
+
+
 def get_cf2_pdf_details(claim_id, client_id):
     """
     GET the current data for the Claim Form 2 PDF page (the page at
     .../eclaims/download-pdf/cf2/... - NOT the same as the CF2 data
     tab covered by get_cf2()/edit_cf2() elsewhere in this file; this is
-    a completely separate page/endpoint pair confirmed via a fresh HAR
-    capture).
-
-    NOTE: this HAR capture did not include the response body (DevTools
-    HAR export can omit response content depending on export
-    settings), so the exact shape returned here is INFERRED from what
-    a real NewPdfClaimFormTwo save request sent back (see
-    new_pdf_claim_form_two()'s docstring for that full field list) -
-    not independently confirmed the way get_cf2()'s shape was. Verify
-    with a real save before trusting this in the full pipeline
-    unattended - see verify_claim_form_two_api.py.
+    a completely separate page/endpoint pair. Beacon wraps the PDF form
+    fields in ``phicCf2PdfDetails``; return that inner object because
+    callers read and update its fields directly. Keep accepting a flat
+    response for compatibility with older response shapes.
     """
-    return _get(
+    response = _get(
         "/api/PHICDocument/GetCf2PdfDetails",
         params={"PHICClaimId": claim_id, "Type": "cf2", "clientId": client_id},
     )
+    if isinstance(response, dict) and "phicCf2PdfDetails" in response:
+        pdf_details = response["phicCf2PdfDetails"]
+        if not isinstance(pdf_details, dict):
+            raise Cf2ApiError(
+                "GetCf2PdfDetails returned an invalid phicCf2PdfDetails object."
+            )
+        return pdf_details
+    return response
 
 
 def new_pdf_claim_form_two(claim_id, data):

@@ -119,6 +119,12 @@
     .editor-section h3 { display:flex; align-items:center; gap:9px; margin:0 0 15px; padding-bottom:10px; color:var(--text-pri); border-bottom:1px solid var(--border); font-size:11px; letter-spacing:.3px; text-transform:uppercase; }
     .editor-section h3::before { width:3px; height:14px; flex:none; border-radius:2px; background:var(--accent); content:""; }
     .editor-subheading { margin:16px 0 10px; color:var(--text-pri); font-size:10px; letter-spacing:.3px; text-transform:uppercase; }
+    .editor-subtabs { display:flex; gap:4px; margin-bottom:14px; border-bottom:1px solid var(--border); }
+    .editor-subtab { padding:9px 12px; color:var(--text-sec); background:transparent; border:0; border-bottom:2px solid transparent; font:600 10px var(--font-ui); cursor:pointer; }
+    .editor-subtab:hover { color:var(--text-pri); }
+    .editor-subtab[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); }
+    .editor-subtab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .editor-subtab-panel[hidden] { display:none; }
     .editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
     .editor-session-groups { display:grid; gap:10px; }
     .editor-session-group { min-width:0; padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-dark); }
@@ -414,14 +420,22 @@
         <section class="editor-section" data-editor-section="cf2">
           <h3>CF2 Admission and Discharge</h3>
           <p class="editor-warning"><strong>Reminder:</strong> Admission, discharge, and CF2 treatment session dates are saved together. Review each session date before saving.</p>
-          <div class="editor-grid">
-            <div class="editor-field"><label for="editAdmissionDate">Admission Date</label><input id="editAdmissionDate" type="date"></div>
-            <div class="editor-field"><label for="editAdmissionTime">Admission Time</label><input id="editAdmissionTime" type="time"></div>
-            <div class="editor-field"><label for="editDischargeDate">Discharge Date</label><input id="editDischargeDate" type="date"></div>
-            <div class="editor-field"><label for="editDischargeTime">Discharge Time</label><input id="editDischargeTime" type="time"></div>
+          <div class="editor-subtabs" id="cf2Subtabs" role="tablist" aria-label="CF2 date sections">
+            <button class="editor-subtab" id="cf2AdmissionTab" type="button" role="tab" aria-selected="true" aria-controls="cf2AdmissionPanel" data-cf2-subtab="admission">Admission and Discharge</button>
+            <button class="editor-subtab" id="cf2SessionsTab" type="button" role="tab" aria-selected="false" aria-controls="cf2SessionsPanel" data-cf2-subtab="sessions" tabindex="-1">CF2 Treatment Session Dates</button>
           </div>
-          <h4 class="editor-subheading">CF2 Treatment Session Dates</h4>
-          <div id="editSessionDates" class="editor-session-groups" aria-live="polite"></div>
+          <div id="cf2AdmissionPanel" class="editor-subtab-panel" role="tabpanel" aria-labelledby="cf2AdmissionTab" data-cf2-subtab-panel="admission">
+            <div class="editor-grid">
+              <div class="editor-field"><label for="editAdmissionDate">Admission Date</label><input id="editAdmissionDate" type="date"></div>
+              <div class="editor-field"><label for="editAdmissionTime">Admission Time</label><input id="editAdmissionTime" type="time"></div>
+              <div class="editor-field"><label for="editDischargeDate">Discharge Date</label><input id="editDischargeDate" type="date"></div>
+              <div class="editor-field"><label for="editDischargeTime">Discharge Time</label><input id="editDischargeTime" type="time"></div>
+            </div>
+          </div>
+          <div id="cf2SessionsPanel" class="editor-subtab-panel" role="tabpanel" aria-labelledby="cf2SessionsTab" data-cf2-subtab-panel="sessions" hidden>
+            <h4 class="editor-subheading">CF2 Treatment Session Dates</h4>
+            <div id="editSessionDates" class="editor-session-groups" aria-live="polite"></div>
+          </div>
           <div class="editor-actions"><button class="cyber-btn icon-labeled-button" type="button" data-save-editor="cf2"><i data-lucide="save" data-icon-size="15" aria-hidden="true"></i><span data-button-label>SAVE CF2</span></button></div>
           <div class="editor-message" id="cf2EditorMessage" aria-live="polite"></div>
         </section>
@@ -429,7 +443,10 @@
           <h3>Access Patient Records</h3>
           <div class="editor-grid">
             <div class="editor-field"><label for="editAprConsentType">Consent Type</label><select id="editAprConsentType"><option value="1">Signature of patient</option><option value="2">Signature of representative</option><option value="3">Thumb mark</option></select></div>
-            <div class="editor-field"><label for="editAprDate">Date</label><input id="editAprDate" type="date"></div>
+            <div class="editor-field"><label for="editAprDate">Consent Signed Date and CF2 PDF Date</label><input id="editAprDate" type="date"></div>
+          </div>
+          <div class="editor-grid" style="margin-top:12px">
+            <div class="editor-field"><label for="editAprRepresentativeDateSigned">eSOA Representative Date Signed</label><input id="editAprRepresentativeDateSigned" type="date"></div>
           </div>
           <div id="editAprThumbmarkFields" hidden>
             <div class="editor-grid" style="margin-top:12px">
@@ -461,8 +478,9 @@
             <div class="editor-field"><label for="editReceivableDesignation">Designation</label><input id="editReceivableDesignation" type="text"></div>
             <div class="editor-field"><label for="editReceivableNumber">Number</label><input id="editReceivableNumber" type="text" inputmode="tel"></div>
             <div class="editor-field"><label for="editReceivableDateSigned">CF2 PDF Date Signed</label><input id="editReceivableDateSigned" type="date"></div>
+            <div class="editor-field"><label for="editReceivableSignatoriesDateSigned">eSOA Signatories Date Signed</label><input id="editReceivableSignatoriesDateSigned" type="date"></div>
           </div>
-          <p class="editor-note">These values update the CF2 HCI representative and eSOA prepared by/contact fields. If the date is blank, enter the date printed on the CF2 PDF.</p>
+          <p class="editor-note">CF2 PDF Date Signed updates the PDF. eSOA Signatories Date Signed updates the prepared-by signatory date.</p>
           <div class="editor-actions"><button class="cyber-btn icon-labeled-button" type="button" data-save-editor="receivable"><i data-lucide="save" data-icon-size="15" aria-hidden="true"></i><span data-button-label>SAVE ACCOUNT RECEIVABLE</span></button></div>
           <div class="editor-message" id="receivableEditorMessage" aria-live="polite"></div>
         </section>

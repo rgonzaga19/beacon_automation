@@ -19,6 +19,7 @@ htmlcov/
 !/tests/test_run_all_status.py
 !/tests/test_dashboard_auto_fetch_settings.py
 !/tests/test_draft_title.py
+!/tests/test_cf2_pdf_details.py
 
 ###############################################################################
 # Virtual Environment

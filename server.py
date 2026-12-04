@@ -2339,6 +2339,12 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "order": order.get("order") or "",
             })
         apr_date = _beacon_local_datetime(cf2.get("aprDate"))
+        signatories_admin_date_signed = _beacon_local_datetime(
+            signatories.get("adminDateSigned")
+        )
+        signatories_representative_date_signed = _beacon_local_datetime(
+            signatories.get("representativeDateSigned")
+        )
         session_dates = []
         for procedure_index, procedure in enumerate(surgical_procedures):
             procedure_name = str(
@@ -2377,6 +2383,10 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 # Beacon can omit dateSigned from GetCf2PdfDetails. Use the
                 # per-claim value entered in Edit Claims after PDF verification.
                 "date_signed": account_receivable_date_signed.strftime("%Y-%m-%d") if account_receivable_date_signed else "",
+                "signatories_date_signed": (
+                    signatories_admin_date_signed.strftime("%Y-%m-%d")
+                    if signatories_admin_date_signed else ""
+                ),
             },
             "access_patient_records": {
                 "consent_type_code": str(cf2.get("aprConsentTypeCode") or "1"),
@@ -2387,6 +2397,10 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
                 "reason_code": str(cf2.get("aprReasonForSigningCode") or "I"),
                 "reason_other": cf2.get("aprReasonForSigningOthers") or "",
                 "thumbmarked_by_code": str(cf2.get("aprThumbmarkedByCode") or "P"),
+                "representative_date_signed": (
+                    signatories_representative_date_signed.strftime("%Y-%m-%d")
+                    if signatories_representative_date_signed else ""
+                ),
             },
             "doctors": [
                 {
@@ -2508,7 +2522,12 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
     name = str(data.get("name") or "").strip()
     designation = str(data.get("designation") or "").strip()
     number = str(data.get("number") or "").strip()
+    signatories_date_text = str(data.get("signatories_date_signed") or "").strip()
     try:
+        signatories_date = (
+            datetime.strptime(signatories_date_text, "%Y-%m-%d").date()
+            if signatories_date_text else None
+        )
         user = current_user()
         user_settings = get_or_create_user_settings(user)
         settings = dict(user_settings.cf4_settings or {})
@@ -2550,19 +2569,16 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
                     or _beacon_local_datetime(pdf_data.get("dateSigned"))
                     or cached_date_signed
                 )
-            if pdf_date_signed is None:
-                raise RuntimeError(
-                    "Enter the date shown in the CF2 PDF. Beacon did not return its saved date."
-                )
-            pdf_data["dateSigned"] = cf2_api.to_date_signed_iso(pdf_date_signed)
-            if "sigOverPrintedNameOfAuthRep" in pdf_data:
-                pdf_data["sigOverPrintedNameOfAuthRep"] = patient_representative_name
-            cf2_api.new_pdf_claim_form_two(claim_id, pdf_data)
+            if pdf_date_signed is not None:
+                pdf_data["dateSigned"] = cf2_api.to_date_signed_iso(pdf_date_signed)
+                if "sigOverPrintedNameOfAuthRep" in pdf_data:
+                    pdf_data["sigOverPrintedNameOfAuthRep"] = patient_representative_name
+                cf2_api.new_pdf_claim_form_two(claim_id, pdf_data)
 
-            cached_pdf_dates[str(claim_id)] = pdf_date_signed.strftime("%Y-%m-%d")
-            settings["cf2_pdf_date_signed_by_claim"] = cached_pdf_dates
-            user_settings.cf4_settings = settings
-            db.session.commit()
+                cached_pdf_dates[str(claim_id)] = pdf_date_signed.strftime("%Y-%m-%d")
+                settings["cf2_pdf_date_signed_by_claim"] = cached_pdf_dates
+                user_settings.cf4_settings = settings
+                db.session.commit()
 
             signatories = cf2_api.get_esoa_signatories(claim_id)
             if not isinstance(signatories, dict) or signatories.get("id") is None:
@@ -2572,8 +2588,18 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
                 "preparedBy": name,
                 "adminContactNo": number,
             })
+            if signatories_date is not None:
+                signatories["adminDateSigned"] = cf2_api.format_esoa_signatory_date(
+                    signatories_date
+                )
             cf2_api.update_esoa_signatories(signatories)
-        return jsonify({"saved": True})
+        response = {"saved": True}
+        if pdf_date_signed is None:
+            response["warning"] = (
+                "eSOA signatories were saved. Beacon did not return the CF2 PDF Date Signed, "
+                "so the CF2 PDF fields were left unchanged."
+            )
+        return jsonify(response)
     except (ValueError, LookupError) as exc:
         return jsonify({"error": str(exc)}), 400
     except RuntimeError as exc:
@@ -2597,6 +2623,7 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
     reason_code = str(data.get("reason_code") or "").strip()
     reason_other = str(data.get("reason_other") or "").strip()
     thumbmarked_by_code = str(data.get("thumbmarked_by_code") or "").strip()
+    representative_date_text = str(data.get("representative_date_signed") or "").strip()
     if consent_code not in {"1", "2", "3"}:
         return jsonify({"error": "Select a valid consent type."}), 400
     if not date_text:
@@ -2606,6 +2633,10 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
     thumbmarked_by_values = {"P": "By patient/member", "R": "By representative"}
     try:
         consent_date = datetime.strptime(date_text, "%Y-%m-%d").date()
+        representative_date = (
+            datetime.strptime(representative_date_text, "%Y-%m-%d").date()
+            if representative_date_text else None
+        )
         consent_type_value = {"1": "Signature of patient", "2": "Signature of representative", "3": "Thumb mark"}[consent_code]
         if consent_code == "2":
             if not representative_name:
@@ -2633,7 +2664,8 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
 
         user = current_user()
         user_settings = get_or_create_user_settings(user)
-        saved_account_receivable = (user_settings.cf4_settings or {}).get("account_receivable") or {}
+        user_cf4_settings = user_settings.cf4_settings or {}
+        saved_account_receivable = user_cf4_settings.get("account_receivable") or {}
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
@@ -2643,13 +2675,14 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
             )
             if not isinstance(pdf_data_before_cf2_edit, dict) or not pdf_data_before_cf2_edit:
                 raise RuntimeError("Beacon did not return the CF2 PDF data.")
+            pdf_data = dict(pdf_data_before_cf2_edit)
+            can_update_cf2_pdf = bool(str(pdf_data.get("dateSigned") or "").strip())
             preserved_pdf_fields = {
                 key: pdf_data_before_cf2_edit[key]
                 for key in (
                     "sigOverPrintedNameOfAuthRep",
                     "signatureOverPrintedNameOfAuthHCIRep",
                     "officialCapacityDesignation",
-                    "dateSigned",
                 )
                 if key in pdf_data_before_cf2_edit
             }
@@ -2682,15 +2715,17 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
                         "Beacon did not return the patient's full name for the patient thumb mark."
                     )
                 preserved_pdf_fields["sigOverPrintedNameOfAuthRep"] = patient_full_name
-            if not preserved_pdf_fields.get("dateSigned"):
-                hci_date_signed = str(data.get("hci_date_signed") or "").strip()
-                if hci_date_signed:
-                    preserved_pdf_fields["dateSigned"] = cf2_api.to_date_signed_iso(
-                        datetime.strptime(hci_date_signed, "%Y-%m-%d").date()
-                    )
             cf2 = cf2_api.get_cf2(claim_id)
             if not isinstance(cf2, dict) or not cf2:
                 raise RuntimeError("Beacon did not return the CF2 record.")
+            signatories = None
+            if representative_date is not None:
+                signatories = cf2_api.get_esoa_signatories(claim_id)
+                if not isinstance(signatories, dict) or signatories.get("id") is None:
+                    raise RuntimeError("Beacon did not return the eSOA signatory record.")
+                signatories["representativeDateSigned"] = (
+                    cf2_api.format_esoa_signatory_date(representative_date)
+                )
 
             cf2.update({
                 "aprConsentTypeCode": consent_code,
@@ -2707,12 +2742,13 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
                 "surgicalProcedures": cf2_api.build_surgical_procedures_for_cf2(claim_id),
             })
             cf2_api.edit_cf2(cf2)
+            if signatories is not None:
+                cf2_api.update_esoa_signatories(signatories)
 
             # The CF2 edit above is a separate record. Reuse the complete PDF
             # snapshot from before that edit instead of fetching it again;
             # Beacon's second GetCf2PdfDetails response can blank unrelated
             # fields such as Official Capacity/Designation.
-            pdf_data = dict(pdf_data_before_cf2_edit)
             # This editor only changes Access Patient Records fields. Keep
             # the HCI representative, designation, and signed date exactly
             # as they were before the CF2 update.
@@ -2720,13 +2756,20 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
                 preserved_pdf_fields["sigOverPrintedNameOfAuthRep"] = representative_name
             if not str(preserved_pdf_fields.get("officialCapacityDesignation") or "").strip():
                 preserved_pdf_fields.pop("officialCapacityDesignation", None)
-            pdf_data.update(preserved_pdf_fields)
-            if "officialCapacityDesignation" not in preserved_pdf_fields:
-                pdf_data.pop("officialCapacityDesignation", None)
-            pdf_data["patientCheck"] = consent_code == "3" and thumbmarked_by_code == "P"
-            pdf_data["part3RepresentativeCheck"] = consent_code == "3" and thumbmarked_by_code == "R"
-            cf2_api.new_pdf_claim_form_two(claim_id, pdf_data)
-        return jsonify({"saved": True})
+            if can_update_cf2_pdf:
+                pdf_data.update(preserved_pdf_fields)
+                if "officialCapacityDesignation" not in preserved_pdf_fields:
+                    pdf_data.pop("officialCapacityDesignation", None)
+                pdf_data["patientCheck"] = consent_code == "3" and thumbmarked_by_code == "P"
+                pdf_data["part3RepresentativeCheck"] = consent_code == "3" and thumbmarked_by_code == "R"
+                cf2_api.new_pdf_claim_form_two(claim_id, pdf_data)
+        response = {"saved": True}
+        if not can_update_cf2_pdf:
+            response["warning"] = (
+                "Access Patient Records details were saved. Beacon did not return the CF2 "
+                "PDF Date Signed, so PDF signature fields were left unchanged to protect it."
+            )
+        return jsonify(response)
     except (ValueError, LookupError) as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:

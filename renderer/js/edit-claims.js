@@ -571,6 +571,30 @@ function applyEditorView(view) {
   });
 }
 
+document.getElementById("cf2Subtabs").addEventListener("click", (event) => {
+  const selectedTab = event.target.closest("[data-cf2-subtab]");
+  if (!selectedTab) return;
+  document.querySelectorAll("#cf2Subtabs [data-cf2-subtab]").forEach((tab) => {
+    const active = tab === selectedTab;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll("[data-cf2-subtab-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.cf2SubtabPanel !== selectedTab.dataset.cf2Subtab;
+  });
+});
+
+document.getElementById("cf2Subtabs").addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const tabs = Array.from(document.querySelectorAll("#cf2Subtabs [data-cf2-subtab]"));
+  const selectedIndex = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+  const direction = event.key === "ArrowRight" ? 1 : -1;
+  const nextTab = tabs[(selectedIndex + direction + tabs.length) % tabs.length];
+  event.preventDefault();
+  nextTab.focus();
+  nextTab.click();
+});
+
 async function openClaimEditor(transmittalId, claimId, view = "cf2") {
   if (editorLoading) return;
   editorLoading = true;
@@ -600,10 +624,12 @@ async function openClaimEditor(transmittalId, claimId, view = "cf2") {
     setInputValue("editReceivableDesignation", data.account_receivable.designation);
     setInputValue("editReceivableNumber", data.account_receivable.number);
     setInputValue("editReceivableDateSigned", data.account_receivable.date_signed);
+    setInputValue("editReceivableSignatoriesDateSigned", data.account_receivable.signatories_date_signed);
     setInputValue("editAprConsentType", data.access_patient_records.consent_type_code || "1");
     setInputValue("editAprDate", data.access_patient_records.date || "");
     document.getElementById("editAprDate").required = true;
     setInputValue("editAprRepresentativeName", data.access_patient_records.representative_name || "");
+    setInputValue("editAprRepresentativeDateSigned", data.access_patient_records.representative_date_signed);
     setInputValue("editAprRelationship", data.access_patient_records.relationship_code || "S");
     setInputValue("editAprRelationshipOther", data.access_patient_records.relationship_other || "");
     setInputValue("editAprReason", data.access_patient_records.reason_code || "I");
@@ -914,6 +940,7 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
         designation: document.getElementById("editReceivableDesignation").value.trim(),
         number: document.getElementById("editReceivableNumber").value.trim(),
         date_signed: document.getElementById("editReceivableDateSigned").value,
+        signatories_date_signed: document.getElementById("editReceivableSignatoriesDateSigned").value,
       },
       doctor: {
         doctor_id: document.getElementById("editDoctorSelect").value,
@@ -937,9 +964,9 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
         consent_type_code: document.getElementById("editAprConsentType").value,
         date: document.getElementById("editAprDate").value,
         representative_name: document.getElementById("editAprRepresentativeName").value.trim(),
+        representative_date_signed: document.getElementById("editAprRepresentativeDateSigned").value,
         hci_representative_name: document.getElementById("editReceivableName").value.trim(),
         hci_designation: document.getElementById("editReceivableDesignation").value.trim(),
-        hci_date_signed: document.getElementById("editReceivableDateSigned").value,
         relationship_code: document.getElementById("editAprRelationship").value,
         relationship_other: document.getElementById("editAprRelationshipOther").value.trim(),
         reason_code: document.getElementById("editAprReason").value,
@@ -960,20 +987,22 @@ document.querySelectorAll("[data-save-editor]").forEach((button) => {
     setEditorButtonLabel(button, "SAVING...");
     setEditorMessage(section, "Saving changes to Beacon...");
     try {
+      let saveResult;
       if (section === "history") {
-        await editorRequest(`${route}/cf4-text`, {
+        saveResult = await editorRequest(`${route}/cf4-text`, {
           method: "POST",
           body: JSON.stringify(payloads.history),
         });
       } else {
         const endpoint = section === "cf4" ? "cf4-vitals" : ["hpi", "pmh"].includes(section) ? "cf4-text" : section === "course" ? "course-in-ward" : section;
-        await editorRequest(`${route}/${endpoint}`, {
+        saveResult = await editorRequest(`${route}/${endpoint}`, {
           method: "POST",
           body: JSON.stringify(payloads[section]),
         });
       }
       await openClaimEditor(transmittalId, claimId, activeEditClaim.view);
-      setEditorMessage(section, "Saved to Beacon.");
+      const message = saveResult?.warning || "Saved to Beacon.";
+      setEditorMessage(section, message, Boolean(saveResult?.warning));
     } catch (error) {
       setEditorMessage(section, error.message || "Save failed.", true);
     } finally {
