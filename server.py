@@ -1493,6 +1493,43 @@ def admin_list_users():
     })
 
 
+@app.route("/api/admin/users/stats", methods=["GET"])
+@admin_required
+def admin_user_stats():
+    pending_requests = (
+        UpgradeRequest.query.options(selectinload(UpgradeRequest.user))
+        .filter_by(status="pending")
+        .order_by(UpgradeRequest.created_at.asc(), UpgradeRequest.id.asc())
+        .all()
+    )
+    pending_requests = [request for request in pending_requests if request.user]
+    online_user_ids = {user["id"] for user in _online_user_list()}
+    total = User.query.count()
+    counts = {
+        "all": total,
+        "online": len(online_user_ids),
+        "offline": max(0, total - len(online_user_ids)),
+        "admin": User.query.filter_by(role="admin").count(),
+        "subscriber": User.query.filter_by(role="subscriber").count(),
+        "member": User.query.filter_by(role="member").count(),
+        "beacon": User.query.join(UserSetting).filter(
+            UserSetting.beacon_validated_at.isnot(None)
+        ).count(),
+        "inactive": User.query.filter_by(is_active=False).count(),
+        "pending": len(pending_requests),
+    }
+    return jsonify({
+        "counts": counts,
+        "pending_requests": [{
+            "id": request.id,
+            "user_id": request.user.id,
+            "display_name": request.user.display_name or request.user.profile_name or "",
+            "email": request.user.email,
+            "created_at": request.created_at.isoformat() if request.created_at else None,
+        } for request in pending_requests],
+    })
+
+
 @app.route("/api/admin/users/<int:user_id>/role", methods=["PATCH"])
 @admin_required
 def admin_update_user_role(user_id):

@@ -19,6 +19,7 @@ const state = {
   pages: 1,
   perPage: 25,
   total: 0,
+  stats: null,
   q: "",
   users: [],
   filter: "all",
@@ -140,13 +141,19 @@ function visibleUsers() {
 
 /* ---------- rendering ---------- */
 function renderStats() {
-  const onlineCount = liveOnlineUserIds ? liveOnlineUserIds.size : state.users.filter(isOnline).length;
-  const pending = state.users.filter(isPending).length;
+  const counts = state.stats?.counts;
+  const onlineCount = liveOnlineUserIds
+    ? liveOnlineUserIds.size
+    : (counts?.online ?? state.users.filter(isOnline).length);
+  const total = counts?.all ?? state.total;
+  const admins = counts?.admin ?? state.users.filter((u) => u.role === "admin").length;
+  const beaconConnected = counts?.beacon ?? state.users.filter((u) => u.beacon_connected).length;
+  const pending = counts?.pending ?? state.users.filter(isPending).length;
   const cards = [
-    ["all", "Total accounts", state.total, "across all pages"],
-    ["online", "Online now", onlineCount, liveOnlineUserIds ? "live" : "on this page"],
-    ["admin", "Admins", state.users.filter((u) => u.role === "admin").length, "on this page"],
-    ["beacon", "Beacon connected", state.users.filter((u) => u.beacon_connected).length, "on this page"],
+    ["all", "Total accounts", total, "across all accounts"],
+    ["online", "Online now", onlineCount, liveOnlineUserIds ? "live" : "all accounts"],
+    ["admin", "Admins", admins, "all accounts"],
+    ["beacon", "Beacon connected", beaconConnected, "all accounts"],
     ["pending", "Pending requests", pending, pending ? "needs review" : "all clear"],
   ];
   $("stats").innerHTML = cards.map(([key, label, value, hint]) =>
@@ -154,25 +161,42 @@ function renderStats() {
       <span class="label">${label}</span><span class="value">${value}</span><span class="hint">${hint}</span></button>`).join("");
 }
 
+function filterCount(key, test) {
+  const counts = state.stats?.counts;
+  if (key === "online" && liveOnlineUserIds) return liveOnlineUserIds.size;
+  if (key === "offline" && liveOnlineUserIds && counts) {
+    return Math.max(0, counts.all - liveOnlineUserIds.size);
+  }
+  return counts?.[key] ?? state.users.filter(test).length;
+}
+
 function renderChips() {
   $("chips").innerHTML = FILTERS.map(([key, label, test]) => {
-    const count = state.users.filter(test).length;
+    const count = filterCount(key, test);
     return `<button type="button" class="chip ${state.filter === key ? "active" : ""}" data-filter="${key}" role="tab" aria-selected="${state.filter === key}">${label}<span class="count">${count}</span></button>`;
   }).join("");
 }
 
 function renderQueue() {
-  const pending = state.users.filter(isPending);
+  const pending = state.stats?.pending_requests || state.users.filter(isPending).map((u) => ({
+    id: u.upgrade_request.id,
+    user_id: u.id,
+    display_name: displayName(u),
+    email: u.email,
+  }));
   const badge = $("queueCount");
   badge.hidden = !pending.length;
   badge.textContent = pending.length;
   $("queue").innerHTML = pending.length
-    ? pending.map((u) => `<div class="queue-item">
-        <div class="who" data-open="${u.id}">${avatar(u)}<div class="identity"><strong>${escapeHtml(displayName(u))}</strong><span>${escapeHtml(u.email)}</span></div></div>
+    ? pending.map((request) => {
+      const canOpen = state.users.some((u) => String(u.id) === String(request.user_id));
+      return `<div class="queue-item">
+        <div class="who" ${canOpen ? `data-open="${request.user_id}"` : ""}>${avatar({ id: request.user_id, email: request.email })}<div class="identity"><strong>${escapeHtml(request.display_name || "Name not set")}</strong><span>${escapeHtml(request.email)}</span></div></div>
         <div class="actions">
-          <button class="btn sm good accept-request-btn" type="button" data-request-id="${u.upgrade_request.id}">Accept</button>
-          <button class="btn sm bad decline-request-btn" type="button" data-request-id="${u.upgrade_request.id}">Decline</button>
-        </div></div>`).join("")
+          <button class="btn sm good accept-request-btn" type="button" data-request-id="${request.id}">Accept</button>
+          <button class="btn sm bad decline-request-btn" type="button" data-request-id="${request.id}">Decline</button>
+        </div></div>`;
+    }).join("")
     : '<div class="queue-empty">No pending requests 🎉</div>';
 }
 
@@ -311,6 +335,7 @@ async function loadUsers({ silent = false } = {}) {
     state.loadedAt = new Date();
     if (!state.users.length && state.page > 1) { state.page -= 1; return loadUsers({ silent }); }
     render();
+    await loadOverview();
   } catch (error) {
     if (seq !== reqSeq) return;
     showError(error.message || String(error));
@@ -320,6 +345,22 @@ async function loadUsers({ silent = false } = {}) {
     }
   } finally {
     if (seq === reqSeq) setBusy(false);
+  }
+}
+
+let statsReqSeq = 0;
+async function loadOverview() {
+  const seq = ++statsReqSeq;
+  try {
+    const stats = await api("/api/admin/users/stats");
+    if (seq !== statsReqSeq) return;
+    state.stats = stats;
+    renderStats();
+    renderChips();
+    renderQueue();
+  } catch (error) {
+    if (seq !== statsReqSeq) return;
+    showError(error.message || String(error));
   }
 }
 

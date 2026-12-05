@@ -114,7 +114,8 @@
   /* ---------- Sidebar ---------- */
   .queue { display:flex; flex-direction:column; gap:8px; max-height:340px; overflow:auto; }
   .queue-item { padding:10px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
-  .queue-item .who { display:flex; align-items:center; gap:9px; cursor:pointer; }
+  .queue-item .who { display:flex; align-items:center; gap:9px; }
+  .queue-item .who[data-open] { cursor:pointer; }
   .queue-item .who .avatar { width:28px; height:28px; font-size:10px; }
   .queue-item .actions { display:flex; gap:6px; margin-top:9px; }
   .queue-item .actions .btn { flex:1; }
@@ -246,7 +247,7 @@
     <aside class="sidebar" aria-label="Admin shortcuts">
       <section class="panel">
         <h2>Access requests <span class="badge-count" id="queueCount" hidden>0</span></h2>
-        <p class="sub">Pending upgrade requests among the users loaded on this page.</p>
+        <p class="sub">Pending upgrade requests across all accounts.</p>
         <div class="queue" id="queue"></div>
       </section>
       <section class="panel">
