@@ -3777,8 +3777,6 @@ def cf2_start():
 
     manual_records_supplied = "manual_records" in settings
     if manual_records_supplied:
-        if not user.is_admin:
-            return jsonify({"error": "Manual Encode is available to administrators only."}), 403
         if user.id in _cf2_runs:
             return jsonify({"error": "Automation already running."}), 409
         try:

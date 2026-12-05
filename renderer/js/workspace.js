@@ -47,8 +47,6 @@ const notificationMenu = document.getElementById("workspaceNotificationMenu");
 const themeToggle = document.getElementById("workspaceThemeToggle");
 const accountTrigger = document.getElementById("workspaceAccountTrigger");
 const accountMenu = document.getElementById("workspaceAccountMenu");
-const manualEncodeLink = document.getElementById("workspaceManualEncodeLink");
-const workspaceSearchOptions = document.getElementById("workspaceSearchOptions");
 let isAdmin = false;
 BeabotsIcons.hydrate();
 
@@ -143,7 +141,7 @@ function activateWorkspace(requestedKey, { soaTab = "individual", aboutSection =
     key = "soaExcel";
     soaTab = "batch";
   }
-  if (!workspaceRoutes[key] || ((key === "users" || key === "manualEncode") && !isAdmin)) return;
+  if (!workspaceRoutes[key] || (key === "users" && !isAdmin)) return;
 
   closeGroups();
   closeMobileMenu();
@@ -229,8 +227,7 @@ const externalWorkspaceTools = [
 
 function findToolMatch(value, tools) {
   const normalized = value.trim().toLocaleLowerCase().replace(/\s+/g, " ");
-  return tools.find((tool) => (tool.key !== "manualEncode" || isAdmin)
-    && tool.terms.some((term) => term === normalized));
+  return tools.find((tool) => tool.terms.some((term) => term === normalized));
 }
 
 function sendClaimSearch(frame, query) {
@@ -402,16 +399,9 @@ function updateWorkspaceProfile(user) {
     isAdmin = Boolean(user.is_admin);
     updateWorkspaceProfile(user);
     document.getElementById("workspaceUsersLink").hidden = !isAdmin;
-    manualEncodeLink.hidden = !isAdmin;
-    if (isAdmin) {
-      const option = document.createElement("option");
-      option.value = "Manual Encode";
-      workspaceSearchOptions.append(option);
-    }
 
     const initialKey = location.hash.slice(1) || "dashboard";
-    if (initialKey === "manualEncode" && !isAdmin) activateWorkspace("dashboard");
-    else if (initialKey === "aboutContact") activateWorkspace("about", { aboutSection: "contact" });
+    if (initialKey === "aboutContact") activateWorkspace("about", { aboutSection: "contact" });
     else activateWorkspace(initialKey);
   } catch {
     redirectToLogin();
