@@ -861,7 +861,8 @@ function openMobileSidebar() {
   sidebar.classList.remove("collapsed");
   sidebarToggle.setAttribute("aria-expanded", "true");
   sidebarToggle.setAttribute("aria-label", "Collapse sidebar");
-  sidebarToggleIcon.textContent = "\u2039";
+  sidebarToggleIcon.innerHTML = '<i data-lucide="chevron-left" data-icon-size="20" aria-hidden="true"></i>';
+  if (globalThis.BeabotsIcons) BeabotsIcons.hydrate(sidebarToggleIcon);
   dashboardLayout.classList.add("claims-mode", "mobile-menu-open");
   sidebar.classList.add("mobile-open");
   sidebarBackdrop.hidden = false;
@@ -888,7 +889,8 @@ sidebarToggle.addEventListener("click", () => {
   const collapsed = sidebar.classList.toggle("collapsed");
   sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
   sidebarToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-  sidebarToggleIcon.textContent = collapsed ? "\u203a" : "\u2039";
+  sidebarToggleIcon.innerHTML = `<i data-lucide="${collapsed ? "chevron-right" : "chevron-left"}" data-icon-size="20" aria-hidden="true"></i>`;
+  if (globalThis.BeabotsIcons) BeabotsIcons.hydrate(sidebarToggleIcon);
   if (collapsed) {
     document.querySelectorAll("[data-sidebar-group]").forEach((toggle) => {
       toggle.setAttribute("aria-expanded", "false");
@@ -904,7 +906,8 @@ document.querySelectorAll("[data-sidebar-group]").forEach((toggle) => {
       sidebar.classList.remove("collapsed");
       sidebarToggle.setAttribute("aria-expanded", "true");
       sidebarToggle.setAttribute("aria-label", "Collapse sidebar");
-      sidebarToggleIcon.textContent = "\u2039";
+      sidebarToggleIcon.innerHTML = '<i data-lucide="chevron-left" data-icon-size="20" aria-hidden="true"></i>';
+      if (globalThis.BeabotsIcons) BeabotsIcons.hydrate(sidebarToggleIcon);
       window.beabots?.setWorkspaceSidebarWidth(232);
       toggle.setAttribute("aria-expanded", "true");
       document.getElementById(toggle.getAttribute("aria-controls")).hidden = false;
