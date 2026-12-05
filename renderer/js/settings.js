@@ -236,7 +236,10 @@ async function loadProfile() {
       upgradeAccountButton.hidden = true;
     } else {
       planLabel.textContent = "Standard";
-      if (user.upgrade_request_status === "pending") setUpgradePending();
+      if (user.upgrade_request_status === "pending") {
+        setUpgradePending();
+        setStatus(profileStatus, "Upgrade request pending.", "success");
+      }
     }
     updateProfileControls();
   } catch (error) {
@@ -268,13 +271,21 @@ profileForm.addEventListener("submit", async (event) => {
   }
 });
 
-upgradeAccountButton.addEventListener("click", () => {
-  window.parent.postMessage({ type: "settings-upgrade-request" }, location.origin);
-});
-
-window.addEventListener("message", (event) => {
-  if (event.origin !== location.origin) return;
-  if (event.data?.type === "settings-upgrade-request-pending") setUpgradePending();
+upgradeAccountButton.addEventListener("click", async () => {
+  upgradeAccountButton.disabled = true;
+  setStatus(profileStatus, "Sending upgrade request…");
+  try {
+    const result = await fetchJSON("/api/auth/upgrade-request", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    if (result.status !== "pending") throw new Error(result.error || "Could not send your request.");
+    setUpgradePending();
+    setStatus(profileStatus, "Upgrade request sent. An administrator will review it.", "success");
+  } catch (error) {
+    upgradeAccountButton.disabled = false;
+    setStatus(profileStatus, error.message || "Could not send your request.", "error");
+  }
 });
 
 loadSettings();

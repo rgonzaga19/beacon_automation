@@ -1213,16 +1213,11 @@ function updateDashboardProfile(user) {
   avatarNode.replaceChildren(avatarImage);
   avatarNode.setAttribute("aria-label", `${displayName} avatar`);
   document.getElementById("homeGreeting").textContent = `Welcome${user.display_name || user.profile_name ? `, ${displayName}` : " to Beabots"}`;
-  document.getElementById("upgradeAccountName").textContent = displayName;
-  document.getElementById("upgradeAccountEmail").textContent = user.email || "";
 }
 
 loadSignedInProfile();
 window.setInterval(refreshChatUnread, 30000);
 
-const upgradeDialog = document.getElementById("upgradeDialog");
-const upgradeRequestForm = document.getElementById("upgradeRequestForm");
-let upgradeRequestFrame = null;
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.source !== workspaceFrames.settings?.contentWindow) return;
   if (event.data?.type === "settings-profile-updated" && event.data.user) {
@@ -1233,32 +1228,6 @@ window.addEventListener("message", (event) => {
     refreshClaimAnalytics();
     heartbeatController?.pollConnectionStatus();
     return;
-  }
-  if (event.data?.type === "settings-upgrade-request") {
-    upgradeRequestFrame = event.source;
-    document.getElementById("upgradeRequestMessage").value = "";
-    document.getElementById("upgradeRequestStatus").textContent = "";
-    upgradeDialog.showModal();
-  }
-});
-document.getElementById("cancelUpgradeRequest").addEventListener("click", () => upgradeDialog.close());
-upgradeRequestForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const submit = document.getElementById("submitUpgradeRequest");
-  const status = document.getElementById("upgradeRequestStatus");
-  submit.disabled = true;
-  status.textContent = "Sending request…";
-  try {
-    await fetchJSON("/api/auth/upgrade-request", {
-      method: "POST",
-      body: JSON.stringify({ message: document.getElementById("upgradeRequestMessage").value }),
-    });
-    status.textContent = "Request sent. An administrator will review it.";
-    upgradeRequestFrame?.postMessage({ type: "settings-upgrade-request-pending" }, location.origin);
-    setTimeout(() => upgradeDialog.close(), 1100);
-  } catch (error) {
-    status.textContent = error.message || "Could not send your request.";
-    submit.disabled = false;
   }
 });
 

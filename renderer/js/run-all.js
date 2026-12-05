@@ -24,8 +24,6 @@ let queueNames = []; // SOA filenames shown as the queue before a run starts
 const results = new Map();
 let active = false;
 let retryRunId = null;
-let canRunAll = null;
-let accessCheckFailed = false;
 let currentRunId = null;
 let latestStatusSequence = 0;
 let runStatusReady = Promise.resolve();
@@ -85,35 +83,6 @@ accountReceivableChannel?.addEventListener("message", (event) => {
   if (event.data?.type === "updated") refreshSavedBillingContact(true);
 });
 refreshSavedBillingContact();
-
-const runAllAccessReady = fetchJSON("/api/auth/me").then((payload) => {
-  if (!payload.authenticated) {
-    redirectToLogin();
-    canRunAll = false;
-    return;
-  }
-  const user = payload.user || {};
-  canRunAll = Boolean(user.is_admin || user.role === "admin" || user.role === "subscriber");
-}).catch(() => {
-  canRunAll = false;
-  accessCheckFailed = true;
-});
-
-function showRunAllAccessMessage() {
-  errorNode.textContent = accessCheckFailed
-    ? "Could not verify your account role. Refresh the page or contact your administrator."
-    : "Run All is available to Subscriber and Admin accounts only. Contact your administrator to request Subscriber access.";
-  errorNode.style.display = "block";
-  statusNode.textContent = "This account cannot start Run All.";
-}
-
-startBtn.addEventListener("click", async (event) => {
-  if (canRunAll === true) return;
-  event.preventDefault();
-  if (canRunAll === null) await runAllAccessReady;
-  if (canRunAll) form.requestSubmit(startBtn);
-  else showRunAllAccessMessage();
-});
 
 function updateFileMeta(input, target, emptyTitle, emptyDescription, noun) {
   const files = [...input.files];
@@ -488,8 +457,6 @@ function applyRunProgress(event) {
 }
 
 async function restoreRunAllStatus() {
-  await runAllAccessReady;
-  if (!canRunAll) return;
   try {
     const result = await fetchJSON("/api/run-all/status");
     if (result.run) applyRunSnapshot(result.run);
@@ -562,11 +529,6 @@ form.addEventListener("submit", async (event) => {
   await runStatusReady;
   await savedBillingContactReady;
   if (active) return;
-  if (canRunAll === null) await runAllAccessReady;
-  if (!canRunAll) {
-    showRunAllAccessMessage();
-    return;
-  }
   errorNode.style.display = "none";
   errorNode.textContent = "";
   setCopyTransmittalsStatus("");

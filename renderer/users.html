@@ -43,7 +43,6 @@
   .delete-user-btn:hover:not(:disabled) { border-color:var(--error); background:color-mix(in srgb,var(--error) 10%,transparent); }
   .delete-user-btn:disabled { opacity:.4; cursor:not-allowed; }
   .upgrade-request-cell { min-width:160px; }
-  .upgrade-message-cell { min-width:220px; max-width:340px; color:var(--text-sec); white-space:normal; overflow-wrap:anywhere; line-height:1.45; }
   .request-actions { display:flex; gap:5px; margin-top:8px; }
   .request-actions button { min-height:29px; padding:5px 8px; border:1px solid var(--border); border-radius:var(--radius-md); font:700 9px var(--font-ui); cursor:pointer; }
   .accept-request-btn { color:var(--success); background:transparent; }
@@ -74,7 +73,7 @@
   <section class="panel" aria-label="User directory">
     <div class="toolbar"><form id="searchForm"><input id="searchInput" type="search" maxlength="120" placeholder="Search email or name" aria-label="Search users"><button type="submit">Search</button></form><button id="refreshBtn" type="button">Refresh</button><span id="summary" aria-live="polite">Loading users…</span></div>
     <div id="error" role="alert"></div>
-    <div class="table-wrap"><table><thead><tr><th>User</th><th>Account</th><th>Role</th><th>Beacon</th><th>Joined</th><th>Last updated</th><th>Upgrade request</th><th>Request message</th><th>Actions</th></tr></thead><tbody id="usersBody"><tr><td colspan="9" class="empty">Loading user directory…</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>User</th><th>Account</th><th>Role</th><th>Beacon</th><th>Joined</th><th>Last updated</th><th>Upgrade request</th><th>Actions</th></tr></thead><tbody id="usersBody"><tr><td colspan="8" class="empty">Loading user directory…</td></tr></tbody></table></div>
     <div class="pager"><button id="previousBtn" type="button" disabled>Previous</button><span id="pageLabel">Page 1</span><button id="nextBtn" type="button" disabled>Next</button></div>
     <p class="privacy-note">Admin grants User Management access. Subscriber and Member currently have the same app permissions. Account passwords and saved Beacon credentials are never shown here.</p>
   </section>

@@ -98,8 +98,8 @@
     .row-remove:hover { color:var(--error); border-color:var(--error); }
     .row-remove:focus-visible,button:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .scroll-hint { margin:6px 0 0; color:var(--text-sec); font-size:11px; }
-    .manual-action-shell { position:sticky; bottom:0; z-index:20; flex:none; padding:5px 14px max(5px,env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--bg-dark) 78%,transparent); }
-    .manual-action-bar { position:relative; box-sizing:border-box; display:flex; align-items:center; flex-wrap:wrap; gap:8px; width:100%; max-width:var(--wrap); margin:0 auto; padding:7px 9px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); }
+    .manual-action-shell { position:sticky; bottom:0; z-index:20; box-sizing:border-box; width:100%; max-width:var(--wrap); margin:0 auto; flex:none; padding:5px 24px max(5px,env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--bg-dark) 78%,transparent); }
+    .manual-action-bar { position:relative; box-sizing:border-box; display:flex; align-items:center; flex-wrap:wrap; gap:8px; width:100%; margin:0 auto; padding:7px 9px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); }
     #startAutomation { flex:none; min-width:185px; padding:9px 13px; display:flex; align-items:center; justify-content:center; gap:7px; font-size:12px; line-height:1.2; }
     #startAutomation.running { opacity:1; }
     .manual-action-bar .icon-flat { width:15px; height:15px; }
@@ -176,7 +176,7 @@
       .rows-head { align-items:flex-start; flex-direction:column; }
       .run-progress-heading { flex-direction:column; gap:4px; }
       .run-results li { flex-direction:column; gap:2px; }
-      .manual-action-shell { padding:4px 8px max(4px,env(safe-area-inset-bottom)); }
+      .manual-action-shell { padding:4px 12px max(4px,env(safe-area-inset-bottom)); }
       .manual-action-bar { gap:6px; padding:6px; }
       #startAutomation { flex:1 1 100%; min-width:0; }
       .manual-log-drawer { flex:1 1 140px; }

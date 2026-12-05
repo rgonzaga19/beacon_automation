@@ -331,22 +331,6 @@
   .upgrade-button { justify-self:start; min-height:40px; padding:9px 13px; color:var(--text-pri); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); font:700 11px var(--font-ui); cursor:pointer; }
   .upgrade-button:hover { border-color:var(--accent); }
   .upgrade-button:disabled { opacity:.6; cursor:not-allowed; }
-  .upgrade-dialog { width:min(480px,calc(100vw - 28px)); padding:0; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); }
-  .upgrade-dialog::backdrop { background:rgba(0,0,0,.68); }
-  .upgrade-dialog form { padding:24px; }
-  .upgrade-dialog h2 { margin:0 0 8px; font-size:20px; }
-  .upgrade-dialog p { margin:0 0 16px; color:var(--text-sec); font-size:12px; line-height:1.55; }
-  .upgrade-account { margin:0 0 14px; padding:11px 13px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); font-size:12px; }
-  .upgrade-account strong,.upgrade-account span { display:block; }
-  .upgrade-account span { margin-top:4px; color:var(--text-sec); font-size:11px; overflow-wrap:anywhere; }
-  .upgrade-dialog label { display:block; margin-bottom:6px; font-size:11px; font-weight:700; }
-  .upgrade-dialog textarea { width:100%; min-height:96px; resize:vertical; padding:10px 12px; color:var(--text-pri); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); font:12px var(--font-ui); }
-  .upgrade-dialog textarea:focus { border-color:var(--accent); outline:2px solid var(--accent-soft); }
-  #upgradeRequestStatus { min-height:17px; margin-top:9px; color:var(--success); font-size:11px; }
-  .upgrade-dialog .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
-  .upgrade-dialog .dialog-actions button { min-height:38px; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-md); font:700 11px var(--font-ui); cursor:pointer; }
-  #cancelUpgradeRequest { color:var(--text-pri); background:var(--bg-card); }
-  #submitUpgradeRequest:disabled { opacity:.55; cursor:not-allowed; }
   #profileStatus { min-height:18px; color:var(--success); font-size:12px; }
   @media(max-width:1100px) { .dashboard-columns { grid-template-columns:minmax(0,1fr); } .dashboard-columns[data-layout="workflow"] .workflow-column .home-columns { grid-template-columns:minmax(0,1fr); } .dashboard-columns[data-layout="operations"] .operations-column .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-columns[data-layout="operations"] .operations-column .metrics-charts { grid-template-columns:minmax(0,1fr); } }
   @media(max-width:760px) { .home-hero { align-items:stretch; flex-direction:column; gap:18px; } .nephro-scope { width:auto; } .home-columns,.metrics-charts { grid-template-columns:1fr; } .metric-grid,.claim-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .analytics-heading { align-items:flex-start; flex-direction:column; } .analytics-controls { width:100%; flex-wrap:wrap; } .dashboard-view-switch { align-items:stretch; flex-direction:column; } .view-switch-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .view-switch-controls button { justify-content:center; padding:6px 5px; font-size:9px; } .dashboard-column { padding:11px; } }
@@ -668,7 +652,6 @@
     </div>
   </div>
   <div id="modalRoot"></div>
-  <dialog class="upgrade-dialog" id="upgradeDialog" aria-labelledby="upgradeDialogTitle"><form id="upgradeRequestForm"><h2 id="upgradeDialogTitle">Upgrade to have access on premium features</h2><p>Request an account upgrade from an administrator. Include a short message explaining the access you need.</p><div class="upgrade-account"><strong id="upgradeAccountName">Your account</strong><span id="upgradeAccountEmail"></span></div><label for="upgradeRequestMessage">Message</label><textarea id="upgradeRequestMessage" maxlength="500" required placeholder="Tell the admin why you need premium access."></textarea><div id="upgradeRequestStatus" role="status" aria-live="polite"></div><div class="dialog-actions"><button id="cancelUpgradeRequest" type="button">Cancel</button><button class="solid-btn" id="submitUpgradeRequest" type="submit">Request access</button></div></form></dialog>
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <script src="js/common.js"></script>
   <script src="vendor/chart/chart.umd.min.js"></script>

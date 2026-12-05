@@ -1479,7 +1479,6 @@ def admin_list_users():
             "beacon_server": user.settings.server if user.settings else "",
             "upgrade_request": ({
                 "id": user.upgrade_request.id,
-                "message": user.upgrade_request.message,
                 "status": user.upgrade_request.status,
                 "created_at": user.upgrade_request.created_at.isoformat() if user.upgrade_request.created_at else None,
             } if user.upgrade_request else None),
@@ -1523,20 +1522,16 @@ def auth_create_upgrade_request():
     user = current_user()
     if user.is_admin or user.role == "subscriber":
         return jsonify({"error": "This account already has premium access."}), 409
-    data = request.get_json(silent=True) or {}
-    message = str(data.get("message") or "").strip()
-    if not message or len(message) > 500:
-        return jsonify({"error": "Please enter a message of 1 to 500 characters."}), 400
     upgrade_request = UpgradeRequest.query.filter_by(user_id=user.id).first()
     if upgrade_request and upgrade_request.status == "pending":
         return jsonify({"error": "Your upgrade request is already awaiting review."}), 409
     if upgrade_request:
-        upgrade_request.message = message
+        upgrade_request.message = ""
         upgrade_request.status = "pending"
         upgrade_request.created_at = utc_now()
         upgrade_request.reviewed_at = None
     else:
-        upgrade_request = UpgradeRequest(user_id=user.id, message=message)
+        upgrade_request = UpgradeRequest(user_id=user.id, message="")
         db.session.add(upgrade_request)
     db.session.commit()
     return jsonify({"status": "pending"}), 201
@@ -5095,10 +5090,6 @@ def _run_all_retry_automation(user_id, retry_state, item, start_at, stop_event):
 @serialize_job_start
 def run_all_start():
     user = current_user()
-    if not (user.is_admin or user.role == "subscriber"):
-        return jsonify({
-            "error": "Run All is available to Subscriber and Admin accounts only. Contact your administrator to request Subscriber access."
-        }), 403
     user, beacon_settings, error_response = require_beacon_connection()
     if error_response:
         return error_response
@@ -5224,10 +5215,6 @@ def run_all_start():
 @serialize_job_start
 def run_all_retry():
     user = current_user()
-    if not (user.is_admin or user.role == "subscriber"):
-        return jsonify({
-            "error": "Run All is available to Subscriber and Admin accounts only. Contact your administrator to request Subscriber access."
-        }), 403
     data = request.get_json(silent=True) or {}
     retry_state = _run_all_retry_states.get(user.id)
     if not retry_state or data.get("run_id") != retry_state.get("run_id"):
@@ -5279,8 +5266,6 @@ def run_all_retry():
 @login_required
 def run_all_status():
     user = current_user()
-    if not (user.is_admin or user.role == "subscriber"):
-        return jsonify({"error": "Run All is available to Subscriber and Admin accounts only."}), 403
     if request.method == "DELETE":
         with _run_all_status_lock:
             _run_all_status.pop(user.id, None)
