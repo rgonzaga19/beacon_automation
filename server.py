@@ -1459,6 +1459,7 @@ def admin_list_users():
     active_admin_ids = {
         row.id for row in User.query.filter_by(is_active=True, is_admin=True).all()
     }
+    online_user_ids = {user["id"] for user in _online_user_list()}
     return jsonify({
         "users": [{
             "id": user.id,
@@ -1467,6 +1468,7 @@ def admin_list_users():
             "display_name": user.display_name or user.profile_name or "",
             "avatar": user.avatar or "avatar-penguin",
             "is_active": bool(user.is_active),
+            "is_online": user.id in online_user_ids,
             "is_admin": bool(user.is_admin),
             "role": user.role or ("admin" if user.is_admin else "member"),
             "can_change_role": user.id != actor_id,
