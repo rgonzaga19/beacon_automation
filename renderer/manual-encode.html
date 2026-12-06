@@ -61,6 +61,8 @@
     .paste-names { height:78px; min-height:78px; line-height:1.4; resize:vertical; }
     .manual-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
     .manual-actions button { min-height:29px; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:5px 9px; font-size:11px; }
+    #addPastedNames:not(:disabled) { color:#fff; }
+    html[data-theme="dark"] #addPastedNames:not(:disabled) { color:#000; }
     .account-summary { margin-top:6px; padding:6px 7px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); }
     .account-summary-label { display:flex; align-items:center; gap:5px; color:var(--text-sec); font-size:9px; font-weight:800; letter-spacing:.35px; }
     .account-summary-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px; }
@@ -325,8 +327,6 @@
     .empty-art { width:210px; height:auto; filter:drop-shadow(0 10px 24px color-mix(in srgb,var(--accent) 25%,transparent)); animation:empty-float 5s ease-in-out infinite; }
     .empty-hero h3 { margin:6px 0 0; font-size:22px; color:var(--text-pri); }
     .empty-hero p { margin:0; max-width:470px; color:var(--text-sec); font-size:13.5px; line-height:1.5; }
-    .empty-cta { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
-    .empty-cta button { min-height:40px; display:inline-flex; align-items:center; gap:7px; padding:9px 18px; font-size:13px; }
     .empty-cards { width:100%; max-width:920px; margin:0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; text-align:left; }
     .empty-card { position:relative; padding:14px 14px 14px 52px; background:var(--bg-panel); border:1px solid var(--border); border-radius:12px; transition:transform .2s,border-color .2s,box-shadow .2s; }
     .empty-card:hover { transform:translateY(-3px); border-color:var(--accent); box-shadow:0 10px 24px rgba(0,0,0,.25); }
@@ -424,7 +424,6 @@
       .empty-art { width:130px; }
       .rows-empty { gap:12px; padding:14px; }
       .empty-hero h3 { margin-top:0; }
-      .empty-cta { margin-top:6px; }
       .empty-card { padding:10px 10px 10px 46px; }
       .empty-num { top:10px; left:10px; width:26px; height:26px; }
       .manual-action-shell { padding:4px 20px 6px; }
@@ -501,7 +500,7 @@
           <h2 class="section-title" id="rowsTitle"><span class="icon-flat"><i data-lucide="list-checks" data-icon-size="16" aria-hidden="true"></i></span>Patient rows</h2>
           <span class="rows-count" id="rowCount"><span id="rowCountValue">0 patients</span></span>
         </div>
-        <p class="rows-legend"><b>*</b> Required: PIN, patient, nephrologist, accreditation and treatment dates. Dates accept formats such as <b> DEC 7,11 </b>,or just a number <b>7,11</b>. Configure each row's SOA before starting the automation.</p>
+        <p class="rows-legend"><b>*</b> Required: PIN, patient, nephrologist, accreditation and treatment dates. Dates accept formats such as <b> DEC 7,9,11 </b>,or just a number <b>7,9,11</b>. Configure each row's SOA before starting the automation.</p>
 
         <div class="rows-empty" id="rowsEmpty">
           <div class="empty-hero">
@@ -523,10 +522,6 @@
             </svg>
             <h3>Start your first batch</h3>
             <p>Add patients, fill in their details, and Manual Encode will create the CF2 drafts for you.</p>
-            <div class="empty-cta">
-              <button class="solid-btn" id="emptyPaste" type="button"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i>Paste patient names</button>
-              <button class="cyber-btn" id="emptyBlank" type="button"><i data-lucide="plus" data-icon-size="14" aria-hidden="true"></i>Add blank row</button>
-            </div>
           </div>
           <div class="empty-cards">
             <div class="empty-card"><span class="empty-num">1</span><b>Add patients</b><p>Paste a list of names and rows are created instantly. You can also paste whole columns from Excel later.</p></div>
@@ -535,7 +530,7 @@
           </div>
           <div class="empty-dates">
             <span class="empty-dates-label">Treatment date formats</span>
-            <code>DEC 7, 11</code><code>7, 11</code><code>JUL 27-29</code><code>29th JUL</code><code>5;7;9</code>
+            <code>DEC 7,9,11</code><code>7,9,11</code>
           </div>
         </div>
         <div class="rows-table-wrap" id="rowsTableWrap" hidden>
@@ -665,7 +660,7 @@
           <article class="manual-guide-step">
             <span class="manual-guide-step-number">3</span>
             <h3>Enter treatment details</h3>
-            <p>Use batch SOA date formats such as NOV 7, 11; JUL 27-29; 29th JUL; or 5;7;9. Admission and discharge times are optional.</p>
+            <p>Use batch SOA date formats such as DEC 7,9,11 or just 7,9,11. Admission and discharge times are optional.</p>
           </article>
           <article class="manual-guide-step">
             <span class="manual-guide-step-number">4</span>
@@ -698,8 +693,6 @@
     (() => {
       const $ = (id) => document.getElementById(id);
       const num = (id) => parseInt(($(id)?.textContent || "0"), 10) || 0;
-      $("emptyPaste")?.addEventListener("click", () => $("pastedNames").focus());
-      $("emptyBlank")?.addEventListener("click", () => $("addBlankRow").click());
       function sync() {
         const total = num("rowCountValue"), complete = num("readinessComplete");
         const pct = total ? Math.round((complete / total) * 100) : 0;

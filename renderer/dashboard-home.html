@@ -23,7 +23,7 @@
   .notification-icon { color:var(--text-sec); transition:color 140ms ease; }
   .icon-flat { display:inline-flex; align-items:center; justify-content:center; flex:none; line-height:0; }
   .icon-flat svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .site-nav button,.account-menu button,.home-strip-actions button,.view-switch-controls button,.metrics-refresh,.check-act,.claim-fetch-button,.panel-close,.billing-schedule-actions button,.activity-pagination button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+  .site-nav button,.account-menu button,.home-strip-actions button,.view-switch-controls button,.metrics-refresh,.claim-fetch-button,.panel-close,.billing-schedule-actions button,.activity-pagination button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
   .notification-trigger:hover .notification-icon { color:var(--accent); }
   .account-avatar { display:grid; width:28px; height:28px; place-items:center; color:var(--bg-dark); background:var(--accent); border-radius:50%; font-size:12px; font-weight:800; }
   .account-avatar img { display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
@@ -263,18 +263,10 @@
   .run-status.completed::before { background:var(--success); }
   .run-status.partial::before,.run-status.stopped::before { background:var(--warning); }
   .run-status.failed::before { background:var(--error); }
-  .checklist { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-  .check-step { display:flex; align-items:center; gap:11px; padding:11px 12px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
-  .check-mark { display:grid; place-items:center; width:24px; height:24px; flex:none; color:var(--text-sec); border:2px solid var(--border); border-radius:50%; font-size:12px; font-weight:800; }
-  .check-step.done .check-mark { color:#fff; background:var(--success); border-color:var(--success); }
-  .check-step.done .check-act { display:none; }
-  .check-copy { min-width:0; flex:1; } .check-copy strong { display:block; color:var(--text-pri); font-size:11px; } .check-copy span { color:var(--text-sec); font-size:10px; }
-  .check-act { flex:none; min-height:30px; padding:5px 10px; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:7px; font:700 10px var(--font-ui); cursor:pointer; }
-  .check-act:hover { border-color:var(--accent); }
   .panel-close { min-width:30px; min-height:30px; color:var(--text-sec); background:none; border:0; font-size:17px; cursor:pointer; }
   .billing-schedule-editor { margin:2px 0 16px; padding:13px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
   .metrics-refresh:disabled { opacity:.6; cursor:wait; }
-  @media(max-width:1100px) { .kpi-row { grid-template-columns:repeat(3,minmax(0,1fr)); } .span-4,.span-8 { grid-column:span 12; } .checklist { grid-template-columns:1fr; } }
+  @media(max-width:1100px) { .kpi-row { grid-template-columns:repeat(3,minmax(0,1fr)); } .span-4,.span-8 { grid-column:span 12; } }
   @media(max-width:560px) { .kpi-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .home-strip-actions { width:100%; } .home-strip-actions button { flex:1; justify-content:center; } .beacon-data-warning { flex-basis:100%; } .tabs-row { flex-direction:column; align-items:stretch; } .view-switch-controls { display:grid; grid-template-columns:repeat(3,1fr); } }
   @media(max-height:760px) {
     .home-strip { margin-bottom:7px; }
@@ -563,14 +555,6 @@
               <div class="kpi"><span class="kpi-label"><i></i>Online users</span><strong class="kpi-value"><span class="pulse" aria-hidden="true"></span><span id="metricOnline">—</span></strong><span class="kpi-note">Live connections</span></div>
             </section>
             <div class="dashboard-columns grid12" id="dashboardColumns" data-layout="overview">
-              <section class="panel span-12" id="setupChecklist" data-views="overview" aria-label="Getting started" hidden>
-                <div class="panel-head"><div><h2><i data-lucide="circle-play" data-icon-size="14" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"></i>Get started</h2><p class="panel-sub">Three steps to light up this dashboard.</p></div><button class="panel-close" id="dismissChecklist" type="button" aria-label="Dismiss checklist"><i data-lucide="x" data-icon-size="16" aria-hidden="true"></i></button></div>
-                <div class="checklist">
-                  <div class="check-step" data-step="beacon"><span class="check-mark" aria-hidden="true">1</span><div class="check-copy"><strong>Connect Beacon</strong><span>Sign in to Beacon in Settings.</span></div><button class="check-act" type="button" data-open-tool="settings"><i data-lucide="settings" data-icon-size="14" aria-hidden="true"></i>Open Settings</button></div>
-                  <div class="check-step" data-step="claims"><span class="check-mark" aria-hidden="true">2</span><div class="check-copy"><strong>Fetch claim analytics</strong><span>Download the latest 90 days.</span></div><button class="check-act" type="button" id="checklistFetch"><i data-lucide="download" data-icon-size="14" aria-hidden="true"></i>Fetch data</button></div>
-                  <div class="check-step" data-step="run"><span class="check-mark" aria-hidden="true">3</span><div class="check-copy"><strong>Run your first workflow</strong><span>Activity charts fill in as you work.</span></div><button class="check-act" type="button" data-open-tool="runAll"><i data-lucide="play" data-icon-size="14" aria-hidden="true"></i>Run workflow</button></div>
-                </div>
-              </section>
               <section class="panel span-8" id="pipelinePanel" data-views="overview claims" aria-label="Claims pipeline">
                 <div class="panel-head">
                   <div><h2>Claims pipeline<span class="selection-chip" id="claimSelection" hidden></span></h2><p class="panel-sub">Draft and transmitted claims by admission date · latest 90 days</p></div>

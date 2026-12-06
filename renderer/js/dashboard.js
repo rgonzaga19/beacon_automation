@@ -57,8 +57,6 @@ let lastClaimAnalytics = null;
 let lastClaimBuckets = [];
 let lastRunDays = [];
 let selectedBucket = -1;
-let lastRunsTotal = null;
-const setupState = { metrics: false, claims: false };
 const workflowSlots = new Map();
 
 function cssToken(name) {
@@ -304,27 +302,6 @@ function rerenderCharts() {
 }
 new MutationObserver(rerenderCharts).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-function updateSetupChecklist() {
-  const panel = document.getElementById("setupChecklist");
-  if (!panel) return;
-  let beaconKnown = false, beacon = false;
-  try { beaconKnown = Boolean(heartbeatController?.lastConnectionState); beacon = heartbeatController?.lastConnectionState?.connected === true; } catch { /* not ready yet */ }
-  const done = { beacon, claims: claimAnalyticsHasData, run: Number(lastRunsTotal) > 0 };
-  for (const [step, value] of Object.entries(done)) {
-    const el = panel.querySelector(`[data-step="${step}"]`);
-    el.classList.toggle("done", value);
-    el.querySelector(".check-mark").textContent = value ? "✓" : ({ beacon: "1", claims: "2", run: "3" })[step];
-  }
-  let dismissed = false;
-  try { dismissed = localStorage.getItem("beabots-checklist-dismissed") === "1"; } catch { /* optional */ }
-  const ready = beaconKnown && setupState.metrics && setupState.claims;
-  panel.hidden = !ready || dismissed || Object.values(done).every(Boolean);
-}
-document.getElementById("dismissChecklist").addEventListener("click", () => {
-  try { localStorage.setItem("beabots-checklist-dismissed", "1"); } catch { /* optional */ }
-  updateSetupChecklist();
-});
-document.getElementById("checklistFetch").addEventListener("click", () => confirmClaimAnalyticsRefresh());
 document.getElementById("homeDate").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
 function renderRecentRuns(runs = []) {
@@ -411,8 +388,6 @@ async function refreshDashboardMetrics() {
     const rate = Math.max(0, Math.min(100, Number(metrics.success_rate) || 0));
     document.getElementById("successRing").setAttribute("stroke-dasharray", `${(rate / 100) * 113.1} 113.1`);
     document.getElementById("successRing").style.display = metrics.success_rate == null ? "none" : "";
-    lastRunsTotal = Number(metrics.runs_30_days) || 0;
-    setupState.metrics = true;
     renderDailyRunsChart(metrics.daily_runs || []);
     renderWorkflowChart(metrics.workflow_runs || []);
     await loadRunHistory();
@@ -422,7 +397,6 @@ async function refreshDashboardMetrics() {
     document.getElementById("metricUptime").textContent = "Unavailable";
   } finally {
     staleBoxes.forEach((box) => box.classList.remove("is-stale"));
-    updateSetupChecklist();
   }
 }
 
@@ -556,8 +530,6 @@ function renderClaimAnalytics(analytics, month, group, filterMonth) {
 function setClaimAnalyticsView(hasData) {
   claimAnalyticsHasData = hasData;
   document.querySelector(".home-content").classList.toggle("no-claims", !hasData);
-  setupState.claims = true;
-  updateSetupChecklist();
   document.getElementById("claimAnalyticsControls").hidden = !hasData;
   document.getElementById("claimAnalyticsResults").hidden = !hasData;
   document.getElementById("claimAnalyticsFetchPrompt").hidden = hasData || claimAnalyticsSyncing;
@@ -1404,7 +1376,6 @@ class HeartbeatController {
         connected: automationActive ? "Beacon connected · automation running" : "Beacon connected",
       })[state];
     }
-    updateSetupChecklist();
     if (window.parent !== window) {
       window.parent.postMessage({
         type: "beacon-heartbeat-update",
