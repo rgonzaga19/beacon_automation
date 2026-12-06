@@ -20,9 +20,9 @@
     .manual-page-title .icon-flat { color:var(--accent); }
     .manual-page-mode { padding:3px 7px; color:var(--accent); background:var(--accent-soft); border-radius:999px; font-size:9px; font-weight:750; letter-spacing:.3px; text-transform:uppercase; }
     .manual-page-mode .icon-flat svg { width:13px; height:13px; }
-    .manual-header-actions { display:flex; align-items:center; gap:8px; }
-    .guide-link { flex:none; display:inline-flex; align-items:center; gap:5px; padding:4px 8px; color:var(--warning); background:color-mix(in srgb,var(--warning) 14%,var(--bg-panel)); border:1px solid color-mix(in srgb,var(--warning) 48%,var(--border)); border-radius:999px; font:700 10px var(--font-ui); cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
-    .guide-link:hover { background:color-mix(in srgb,var(--warning) 24%,var(--bg-panel)); border-color:var(--warning); }
+    .manual-header-actions { display:flex; align-items:center; gap:12px; }
+    .guide-link { flex:none; display:inline-flex; align-items:center; gap:5px; padding:0; color:var(--warning); background:transparent; border:0; border-radius:0; font:700 10px var(--font-ui); cursor:pointer; transition:color .15s ease; }
+    .guide-link:hover { color:var(--text-pri); background:transparent; border-color:transparent; }
     .guide-link:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .guide-link .icon-flat svg { width:14px; height:14px; }
     .manual-guide-dialog { box-sizing:border-box; width:min(780px,calc(100vw - 28px)); max-width:calc(100vw - 28px); max-height:80vh; padding:0; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:0 24px 70px rgba(0,0,0,.4); }
@@ -58,7 +58,7 @@
     .manual-field label .icon-flat { color:var(--accent); }
     .manual-field input,.manual-field select,.manual-field textarea,.paste-names { box-sizing:border-box; width:100%; min-height:30px; padding:5px 8px; color:var(--text-pri); background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); font:12px var(--font-ui); }
     .manual-field input:focus,.manual-field select:focus,.manual-field textarea:focus,.paste-names:focus,.rows-table input:focus,.rows-table textarea:focus { border-color:var(--accent); outline:2px solid var(--accent-soft); }
-    .paste-names { height:120px; min-height:120px; line-height:1.4; resize:vertical; }
+    .paste-names { height:78px; min-height:78px; line-height:1.4; resize:vertical; }
     .manual-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
     .manual-actions button { min-height:29px; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:5px 9px; font-size:11px; }
     .account-summary { margin-top:6px; padding:6px 7px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-sm); }
@@ -236,8 +236,8 @@
       .manual-grid { grid-template-columns:1fr; }
       .manual-page-header { min-height:26px; }
       .manual-page-title h1 { font-size:13px; }
-      .manual-header-actions { gap:5px; }
-      .guide-link { padding:5px 7px; font-size:10px; }
+      .manual-header-actions { gap:10px; }
+      .guide-link { padding:0; font-size:10px; }
       .manual-guide-grid { grid-template-columns:1fr; }
       .manual-guide-content { padding:14px; }
       .rows-head { align-items:center; }
@@ -265,23 +265,7 @@
     .title-badge { width:40px; height:40px; display:grid; place-items:center; flex:none; color:var(--bg-dark); background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#5b8cff)); border-radius:12px; box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent); }
     .title-badge svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
     .manual-page-mode { padding:5px 10px; font-size:10px; }
-    .guide-link { padding:6px 11px; font-size:11px; }
-
-    /* stepper */
-    .stepper { flex:none; list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; counter-reset:s; }
-    .step { position:relative; display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius-md); transition:border-color .2s,background-color .2s,transform .2s; }
-    .step:not(:last-child)::after { content:""; position:absolute; top:50%; right:-11px; width:12px; height:2px; background:var(--border); }
-    .step-dot { width:30px; height:30px; flex:none; display:grid; place-items:center; color:var(--text-sec); background:var(--bg-card); border:1px solid var(--border); border-radius:50%; transition:all .2s; }
-    .step-dot svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-    .step-text { min-width:0; display:flex; flex-direction:column; }
-    .step-text b { font-size:12.5px; color:var(--text-pri); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .step-text small { color:var(--text-sec); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .step.active { background:color-mix(in srgb,var(--accent) 10%,var(--bg-panel)); border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-    .step.active .step-dot { color:var(--bg-dark); background:var(--accent); border-color:var(--accent); animation:step-pulse 2s ease-in-out infinite; }
-    .step.done .step-dot { color:var(--success); background:color-mix(in srgb,var(--success) 14%,var(--bg-card)); border-color:var(--success); }
-    .step.done:not(:last-child)::after { background:var(--success); }
-    .step.done .step-text small::before { content:"\2713  "; color:var(--success); }
-    @keyframes step-pulse { 0%,100% { box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent); } 50% { box-shadow:0 0 0 7px transparent; } }
+    .guide-link { padding:0; font-size:11px; }
 
     /* cards */
     .manual-card { padding:14px; border-radius:14px; box-shadow:var(--shadow-md); }
@@ -292,7 +276,7 @@
     .manual-field label { margin-bottom:5px; font-size:11px; }
     .label-hint { margin-left:auto; color:var(--text-sec); font-size:10px; font-style:normal; font-weight:500; opacity:.8; }
     .manual-field input,.manual-field select,.manual-field textarea,.paste-names { min-height:36px; padding:7px 10px; font-size:13px; border-radius:8px; }
-    .paste-names { height:120px; min-height:120px; line-height:1.4; }
+    .paste-names { height:78px; min-height:78px; line-height:1.4; }
     .manual-actions { gap:8px; margin-top:10px; }
     .manual-actions button { min-height:36px; padding:7px 14px; font-size:12.5px; }
     .account-summary { margin-top:10px; padding:10px 12px; border-radius:10px; border-left:3px solid var(--accent); }
@@ -353,7 +337,7 @@
     .empty-dates-label { color:var(--text-sec); font-size:11px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; }
     .empty-dates code { padding:4px 10px; color:var(--accent); background:var(--accent-soft); border:1px solid color-mix(in srgb,var(--accent) 30%,transparent); border-radius:999px; font:600 12px ui-monospace,SFMono-Regular,Consolas,monospace; }
     @keyframes empty-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
-    @media (prefers-reduced-motion:reduce) { .empty-art,.step.active .step-dot { animation:none; } }
+    @media (prefers-reduced-motion:reduce) { .empty-art { animation:none; } }
 
     /* action bar */
     .manual-action-shell { padding:6px 24px max(8px,env(safe-area-inset-bottom)); }
@@ -363,8 +347,8 @@
     #copyTransmittals { padding:10px 16px; font-size:12.5px; }
     .manual-clear-btn { padding:10px 14px; }
 
-    @media(max-width:1100px) { .stepper { grid-template-columns:repeat(2,minmax(0,1fr)); } .step:not(:last-child)::after { display:none; } .empty-cards { grid-template-columns:1fr; } }
-    @media(max-width:520px) { .manual-main { padding:8px 12px; } .manual-page-sub { display:none; } .stepper { grid-template-columns:1fr; } .manual-action-shell { padding:4px 12px; } }
+    @media(max-width:1100px) { .empty-cards { grid-template-columns:1fr; } }
+    @media(max-width:520px) { .manual-main { padding:8px 12px; } .manual-page-sub { display:none; } .manual-action-shell { padding:4px 12px; } }
   
     /* ================= TYPE SCALE + COMPACT TABLE ================= */
     body { --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-lg:15px; --fs-xl:18px; font-size:var(--fs-md); }
@@ -376,7 +360,7 @@
     /* md: controls, headings inside panels, primary text */
     .setup-heading,.account-summary-name,.manual-field input,.manual-field select,.manual-field textarea,.paste-names,
     .manual-page button.solid-btn,.manual-page button.cyber-btn,.manual-clear-btn,.empty-hero p,.empty-card b,.readiness-caption b,
-    .run-progress-heading p,.soa-claim-option > strong,.manual-guide-step h3,.step-text b { font-size:var(--fs-md); }
+    .run-progress-heading p,.soa-claim-option > strong,.manual-guide-step h3 { font-size:var(--fs-md); }
     /* sm: secondary text, table contents, log */
     .manual-page-sub,.rows-legend,.manual-status,.manual-log-text,.manual-log-ticker,.manual-log-pop-head,.manual-log-empty,
     .rows-table input,.rows-table td,.row-soa,.row-remove,.soa-status,.account-edit,.empty-card p,.empty-dates code,
@@ -384,7 +368,7 @@
     .soa-claim-option label,.soa-claim-option select,.soa-dialog-hint,.manual-guide-step p,.manual-guide-intro,.readiness-caption small { font-size:var(--fs-sm); }
     /* xs: labels, captions, column heads */
     .manual-field label,.label-hint,.readiness-title,.readiness-stat span,.account-summary-label,.rows-table th,.rows-count,
-    .manual-page-mode,.guide-link,.manual-guide-pill,.step-text small,.manual-log-label,.manual-summary-stat span,
+    .manual-page-mode,.guide-link,.manual-guide-pill,.manual-log-label,.manual-summary-stat span,
     .manual-results-table th,.manual-results-table .phase-detail,.empty-dates-label { font-size:var(--fs-xs); }
     .manual-detail-line { line-height:1.45; }
     .manual-log-text,.manual-log-ticker { font-weight:500; }
@@ -423,17 +407,12 @@
       .manual-page-sub { display:none; }
       .title-badge { width:32px; height:32px; border-radius:10px; }
       .title-badge svg { width:17px; height:17px; }
-      .stepper { gap:8px; }
-      .step { padding:5px 10px; gap:8px; }
-      .step-dot { width:24px; height:24px; }
-      .step-dot svg { width:13px; height:13px; }
-      .step-text small { display:none; }
       .manual-card { padding:10px; }
       .setup-panel { padding:9px; }
       .manual-setup { gap:8px; }
       .setup-heading { margin-bottom:6px; }
       .manual-field input,.manual-field select { min-height:32px; }
-      .paste-names { height:120px; min-height:120px; line-height:1.4; }
+      .paste-names { height:78px; min-height:78px; line-height:1.4; }
       .manual-actions { margin-top:8px; }
       .manual-actions button { min-height:32px; padding:5px 12px; }
       .account-summary { margin-top:8px; padding:7px 10px; }
@@ -457,7 +436,6 @@
     @media (max-height:760px) {
       .empty-cards,.empty-dates { display:none; }
       .empty-art { width:100px; }
-      .stepper { display:none; }
     }
   </style>
 </head>
@@ -467,21 +445,13 @@
       <header class="manual-page-header">
         <div class="manual-page-title">
           <span class="title-badge"><i data-lucide="keyboard" data-icon-size="20" aria-hidden="true"></i></span>
-          <div><h1>Manual Encode</h1><p class="manual-page-sub">Encode CF2 drafts patient by patient, attach an SOA, and collect transmittals in one run.</p></div>
+          <div><h1>Manual Encode (CF2 & SOA)</h1><p class="manual-page-sub">Encode CF2 drafts patient by patient, attach an SOA, and collect transmittals in one run.</p></div>
         </div>
         <div class="manual-header-actions">
-          <button class="guide-link" id="manualGuideButton" type="button" aria-haspopup="dialog" aria-controls="manualGuideDialog"><span class="icon-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span>USER GUIDE</button>
           <span class="manual-page-mode"><span class="icon-flat"><i data-lucide="file-plus-2" data-icon-size="13" aria-hidden="true"></i></span>New Draft</span>
+          <button class="guide-link" id="manualGuideButton" type="button" aria-haspopup="dialog" aria-controls="manualGuideDialog"><span class="icon-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span>USER GUIDE</button>
         </div>
       </header>
-
-      <ol class="stepper" id="stepper" aria-label="Progress">
-        <li class="step done" data-step="period"><span class="step-dot"><i data-lucide="calendar-range" data-icon-size="14" aria-hidden="true"></i></span><span class="step-text"><b>Claim period</b><small>Pick year &amp; month</small></span></li>
-        <li class="step active" data-step="patients"><span class="step-dot"><i data-lucide="users-round" data-icon-size="14" aria-hidden="true"></i></span><span class="step-text"><b>Add patients</b><small>Paste names or add a row</small></span></li>
-        <li class="step" data-step="details"><span class="step-dot"><i data-lucide="list-checks" data-icon-size="14" aria-hidden="true"></i></span><span class="step-text"><b>Fill details</b><small>PIN, doctor, dates</small></span></li>
-        <li class="step" data-step="soa"><span class="step-dot"><i data-lucide="file-plus-2" data-icon-size="14" aria-hidden="true"></i></span><span class="step-text"><b>Generate SOA</b><small>Optional, per row</small></span></li>
-        <li class="step" data-step="run"><span class="step-dot"><i data-lucide="play" data-icon-size="14" aria-hidden="true"></i></span><span class="step-text"><b>Run automation</b><small>CF2 + SOA upload</small></span></li>
-      </ol>
 
       <section class="manual-card setup-card" aria-label="New Draft setup">
         <div class="manual-setup">
@@ -503,7 +473,7 @@
             <h2 class="setup-heading"><span class="icon-flat"><i data-lucide="users-round" data-icon-size="15" aria-hidden="true"></i></span>Patient list</h2>
             <div class="manual-field">
               <label for="pastedNames"><span class="icon-flat icon-sm"><i data-lucide="clipboard-paste" data-icon-size="12" aria-hidden="true"></i></span>Paste patient names <em class="label-hint">one per line</em></label>
-              <textarea class="paste-names" id="pastedNames" rows="5" placeholder="Patient One&#10;Patient Two&#10;Patient Three&#10;Patient Four&#10;Patient Five"></textarea>
+              <textarea class="paste-names" id="pastedNames" rows="3" placeholder="Patient One&#10;Patient Two&#10;Patient Three"></textarea>
             </div>
             <div class="manual-actions">
               <button class="solid-btn" id="addPastedNames" type="button"><i data-lucide="user-round-plus" data-icon-size="14" aria-hidden="true"></i>Create rows from names</button>
@@ -731,30 +701,14 @@
       $("emptyPaste")?.addEventListener("click", () => $("pastedNames").focus());
       $("emptyBlank")?.addEventListener("click", () => $("addBlankRow").click());
       function sync() {
-        const total = num("rowCountValue"), complete = num("readinessComplete"), soa = num("readinessSoa");
+        const total = num("rowCountValue"), complete = num("readinessComplete");
         const pct = total ? Math.round((complete / total) * 100) : 0;
         $("readinessRing").style.setProperty("--pct", pct);
         $("readinessPct").textContent = pct + "%";
         $("readinessCaption").textContent = total ? `${complete} of ${total} row${total === 1 ? "" : "s"} ready` : "No rows yet";
-        const running = /^stop/i.test($("startAutomationLabel").textContent.trim());
-        const done = {
-          period: true,
-          patients: total > 0,
-          details: total > 0 && complete === total,
-          soa: total > 0 && soa === total,
-          run: false,
-        };
-        let activeSet = false;
-        document.querySelectorAll("#stepper .step").forEach((li) => {
-          const key = li.dataset.step;
-          li.classList.remove("done", "active");
-          if (key === "run" && running) { li.classList.add("active"); activeSet = true; return; }
-          if (done[key] && !(key === "soa" && !done.details)) li.classList.add("done");
-          else if (!activeSet && key !== "soa") { li.classList.add("active"); activeSet = true; }
-        });
       }
       const obs = new MutationObserver(sync);
-      ["rowCountValue", "readinessComplete", "readinessMissing", "readinessSoa", "startAutomationLabel"].forEach((id) => {
+      ["rowCountValue", "readinessComplete"].forEach((id) => {
         const el = $(id); if (el) obs.observe(el, { childList: true, characterData: true, subtree: true });
       });
       sync();
