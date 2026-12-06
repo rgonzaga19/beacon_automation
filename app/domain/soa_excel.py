@@ -142,10 +142,16 @@ def _supply_rows(data, claim):
     return rows
 
 
-def generate_workbook(data, *, validate_epo_quantity=False, validate_laboratory=False):
+def generate_workbook(
+    data,
+    *,
+    validate_epo_quantity=False,
+    validate_laboratory=False,
+    max_claims=7,
+):
     claims = data.get("claims") if isinstance(data, dict) else None
-    if not claims or len(claims) > 7:
-        raise ValueError("Provide between 1 and 7 claims.")
+    if not claims or len(claims) > max_claims:
+        raise ValueError(f"Provide between 1 and {max_claims} claims.")
     if validate_laboratory and sum(bool(claim.get("hasLab")) for claim in claims) > 1:
         raise ValueError("Laboratory can only be included in one claim. Uncheck it in the other claims.")
     if validate_epo_quantity:
@@ -299,7 +305,7 @@ def _days(value, warn=None):
     return result
 
 
-def _treatment(value, default_month, default_year, warn=None):
+def parse_treatment_dates(value, default_month, default_year, warn=None):
     if isinstance(value, (date, datetime)):
         return value.day, value.month, value.year
     if isinstance(value, float) and value.is_integer():
@@ -320,6 +326,9 @@ def _treatment(value, default_month, default_year, warn=None):
     else:
         days = _days(text, warn)
     return (next(iter(days)), month, year) if len(days) == 1 else (days, month, year)
+
+
+_treatment = parse_treatment_dates
 
 
 def batch_workbooks(file_stream, month, year, *, preview=False):
@@ -346,7 +355,12 @@ def batch_workbooks(file_stream, month, year, *, preview=False):
                 warn(row_number, name, column, message)
             if not str(row.get("NAME OF PATIENT") or "").strip():
                 issue("NAME OF PATIENT", "Missing patient name; Unnamed will be used.")
-            treatment_result = _treatment(row.get("TREATMENT DATES"), month, year, lambda message: issue("TREATMENT DATES", message))
+            treatment_result = parse_treatment_dates(
+                row.get("TREATMENT DATES"),
+                month,
+                year,
+                lambda message: issue("TREATMENT DATES", message),
+            )
             if not treatment_result:
                 continue
             treatment_days, claim_month, claim_year = treatment_result

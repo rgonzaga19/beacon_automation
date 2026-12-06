@@ -549,12 +549,21 @@ def _clear_editable_summary_fields(summary):
 class SOAAutomation:
     """API-only Statement of Account automation."""
 
-    def __init__(self, soa_folder=None, max_retries=2):
+    def __init__(
+        self,
+        soa_folder=None,
+        max_retries=2,
+        soa_paths_by_transmittal=None,
+    ):
         self.results = []
         self.patient_birthdate = None
         self.patient_age = None
         self.patient_name = None
         self.soa_file = None
+        self.soa_paths_by_transmittal = {
+            str(transmittal).strip(): Path(path)
+            for transmittal, path in (soa_paths_by_transmittal or {}).items()
+        }
         self.soa_folder = (
             Path(soa_folder) if soa_folder else DEFAULT_SOA_FOLDER
         )
@@ -563,7 +572,7 @@ class SOAAutomation:
         # max_retries=2 therefore means at most 3 total attempts.
         self.max_retries = max(0, int(max_retries))
 
-    def process_transmittal(self, transmittal_no, idx, total):
+    def process_transmittal(self, transmittal_no, idx, total, soa_file_path=None):
         """Process one transmittal entirely through Beacon APIs."""
         result = {
             "transmittal": transmittal_no,
@@ -703,7 +712,7 @@ class SOAAutomation:
             )
 
             if not soa_already_uploaded:
-                soa_path = _find_soa_file(
+                soa_path = Path(soa_file_path) if soa_file_path else _find_soa_file(
                     self.patient_name,
                     self.soa_folder,
                     treatment_dates=treatment_dates,
@@ -903,11 +912,20 @@ class SOAAutomation:
                     )
                     logger.info("=" * 60)
 
-                    result = self.process_transmittal(
-                        transmittal_no,
-                        idx,
-                        len(transmittals),
-                    )
+                    soa_file_path = self.soa_paths_by_transmittal.get(transmittal_no)
+                    if soa_file_path:
+                        result = self.process_transmittal(
+                            transmittal_no,
+                            idx,
+                            len(transmittals),
+                            soa_file_path=soa_file_path,
+                        )
+                    else:
+                        result = self.process_transmittal(
+                            transmittal_no,
+                            idx,
+                            len(transmittals),
+                        )
 
                     if result["status"] == "success":
                         self.results.append(result)

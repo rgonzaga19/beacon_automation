@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from app.domain.date_parser import parse_dates
 from app.domain.patient_record import PatientRecord
+from app.domain.soa_excel import parse_treatment_dates
 
 
 def _text(value):
@@ -53,9 +53,26 @@ def parse_manual_cf2_records(rows, claim_year, claim_month):
             if not value:
                 raise ValueError(f"Row {row_number}: {field_name} is required.")
 
+        treatment_warnings = []
         try:
-            treatment_dates = parse_dates(treatment_dates_raw, year, month)
-        except ValueError as ex:
+            treatment_result = parse_treatment_dates(
+                treatment_dates_raw,
+                month,
+                year,
+                treatment_warnings.append,
+            )
+            if not treatment_result:
+                raise ValueError("No treatment dates could be read.")
+            treatment_days, treatment_month, treatment_year = treatment_result
+            if isinstance(treatment_days, int):
+                treatment_days = {treatment_days: 1}
+            treatment_dates = sorted(
+                date(treatment_year, treatment_month, day)
+                for day in treatment_days
+            )
+            if treatment_warnings:
+                raise ValueError("; ".join(treatment_warnings))
+        except (TypeError, ValueError) as ex:
             raise ValueError(
                 f"Row {row_number}: Invalid treatment dates: {ex}"
             ) from ex

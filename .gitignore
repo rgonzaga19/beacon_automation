@@ -15,6 +15,9 @@ htmlcov/
 .ruff_cache/
 *.egg-info/
 /tests/
+!/tests/
+/tests/*
+!/tests/test_manual_encode_soa.py
 
 ###############################################################################
 # Virtual Environment

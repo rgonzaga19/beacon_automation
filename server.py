@@ -90,7 +90,12 @@ from app.api import soa as soa_api
 from app.api import documents as documents_api
 from app.automation.soa import _split_surname_and_given, _normalize
 from app.domain.time_parser import format_beacon_time
-from app.domain.soa_excel import batch_workbooks, build_batch_template, generate_workbook
+from app.domain.soa_excel import (
+    batch_workbooks,
+    build_batch_template,
+    generate_workbook,
+    parse_treatment_dates,
+)
 from app.core.security import decrypt_field, encrypt_field
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -1183,6 +1188,88 @@ def health_check():
         "ok": database_ok,
         "database": "ok" if database_ok else "unavailable",
     }), 200 if database_ok else 503
+
+
+@app.route("/api/manual-encode/soa/parse-dates", methods=["POST"])
+@login_required
+def manual_encode_soa_parse_dates():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "SOA date settings must be an object."}), 400
+    try:
+        year = int(data.get("claim_year"))
+        month = int(data.get("claim_month"))
+        date(year, month, 1)
+    except (TypeError, ValueError, OverflowError):
+        return jsonify({"error": "Choose a valid claim year and month."}), 400
+
+    warnings = []
+    try:
+        result = parse_treatment_dates(
+            data.get("treatment_dates"),
+            month,
+            year,
+            warnings.append,
+        )
+        if not result:
+            return jsonify({"error": "No treatment dates could be read."}), 400
+        days, parsed_month, parsed_year = result
+        if isinstance(days, int):
+            days = {days: 1}
+        parsed_dates = sorted(
+            date(parsed_year, parsed_month, day)
+            for day in days
+        )
+        if warnings:
+            return jsonify({"error": "; ".join(warnings)}), 400
+        if not parsed_dates:
+            return jsonify({"error": "No valid treatment dates could be read."}), 400
+        return jsonify({
+            "dates": [parsed_date.isoformat() for parsed_date in parsed_dates],
+        })
+    except (TypeError, ValueError, OverflowError) as exc:
+        return jsonify({"error": f"Invalid treatment dates: {exc}"}), 400
+
+
+@app.route("/api/manual-encode/soa/generate", methods=["POST"])
+@login_required
+@track_dashboard_operation("Manual Encode - SOA")
+def manual_encode_soa_generate():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "SOA settings must be an object."}), 400
+    if data.get("accessType") not in {"fistula", "subkit"}:
+        return jsonify({"error": "Choose a valid SOA access type."}), 400
+    if data.get("fluxType") not in {"high", "low"}:
+        return jsonify({"error": "Choose a valid SOA flux type."}), 400
+    claims = data.get("claims")
+    if not isinstance(claims, list) or not claims or len(claims) > 31:
+        return jsonify({"error": "Provide between 1 and 31 treatment dates."}), 400
+    for index, claim in enumerate(claims, 1):
+        if not isinstance(claim, dict):
+            return jsonify({"error": f"Treatment date {index} must be an object."}), 400
+        if not isinstance(claim.get("hasEpo"), bool) or not isinstance(claim.get("hasLab"), bool):
+            return jsonify({"error": f"Treatment date {index} has invalid SOA options."}), 400
+        if claim.get("epoType", "alfa") not in {"alfa", "beta"}:
+            return jsonify({"error": f"Treatment date {index} has an invalid EPO type."}), 400
+    try:
+        workbook = generate_workbook(
+            data,
+            validate_epo_quantity=True,
+            validate_laboratory=True,
+            max_claims=31,
+        )
+        return send_file(
+            workbook,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            as_attachment=True,
+            download_name="manual_encode_soa.xlsx",
+        )
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        logger.exception("Manual Encode SOA generation failed")
+        return jsonify({"error": "Unable to generate the SOA workbook."}), 500
 
 
 @app.route("/api/soa-excel/generate", methods=["POST"])
@@ -3898,7 +3985,15 @@ def _update_soa_snapshot(user_id, **updates):
                 return None
 
 
-def _run_soa_automation(user_id, beacon_settings, soa_folder, transmittals, stop_event, run_id):
+def _run_soa_automation(
+    user_id,
+    beacon_settings,
+    soa_folder,
+    transmittals,
+    stop_event,
+    run_id,
+    soa_paths_by_transmittal=None,
+):
     run_started_at = utc_now()
     soa_automation = None
     stopped = False
@@ -3912,7 +4007,14 @@ def _run_soa_automation(user_id, beacon_settings, soa_folder, transmittals, stop
         )
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            soa_automation = SOAAutomation(soa_folder=soa_folder)
+            soa_automation = (
+                SOAAutomation(
+                    soa_folder=soa_folder,
+                    soa_paths_by_transmittal=soa_paths_by_transmittal,
+                )
+                if soa_paths_by_transmittal
+                else SOAAutomation(soa_folder=soa_folder)
+            )
             def publish_progress(current, total, transmittal, status):
                 progress = {
                     "current": current,
@@ -4443,6 +4545,101 @@ def soa_start():
         daemon=True,
     ).start()
     return jsonify({"started": True})
+
+
+@app.route("/api/manual-encode/soa/start", methods=["POST"])
+@limiter.limit("5 per minute")
+@login_required
+@serialize_job_start
+def manual_encode_soa_start():
+    user, beacon_settings, error_response = require_beacon_connection()
+    if error_response:
+        return error_response
+    if not request.content_type or not request.content_type.startswith("multipart/form-data"):
+        return jsonify({"error": "Upload the generated SOA workbooks from Manual Encode."}), 400
+
+    uploads = request.files.getlist("soa_files")
+    try:
+        mapping = json.loads(request.form.get("manual_mapping", ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": "The Manual Encode SOA row mapping is invalid."}), 400
+    if not isinstance(mapping, list) or not mapping:
+        return jsonify({"error": "No generated SOA rows were submitted."}), 400
+    if len(uploads) != len(mapping):
+        return jsonify({"error": "Each generated SOA workbook must map to exactly one row."}), 400
+
+    transmittals = []
+    seen_transmittals = set()
+    seen_rows = set()
+    seen_files = set()
+    for entry in mapping:
+        if not isinstance(entry, dict):
+            return jsonify({"error": "The Manual Encode SOA row mapping is invalid."}), 400
+        transmittal = str(entry.get("transmittal") or "").strip()
+        row_id = str(entry.get("row_id") or "").strip()
+        try:
+            file_index = int(entry.get("file_index"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "The Manual Encode SOA file mapping is invalid."}), 400
+        if (
+            not transmittal
+            or not row_id
+            or file_index < 0
+            or file_index >= len(uploads)
+            or file_index in seen_files
+            or transmittal in seen_transmittals
+            or row_id in seen_rows
+        ):
+            return jsonify({"error": "SOA rows, files, and transmittals must have unique valid mappings."}), 400
+        transmittals.append(transmittal)
+        seen_transmittals.add(transmittal)
+        seen_rows.add(row_id)
+        seen_files.add(file_index)
+    if len(seen_files) != len(uploads):
+        return jsonify({"error": "Every generated SOA workbook must be mapped to a row."}), 400
+    if user.id in _soa_runs:
+        return jsonify({"error": "SOA automation is already running."}), 409
+
+    soa_folder_path, soa_files = _prepare_upload_folder(uploads, {".xlsx"})
+    if len(soa_files) != len(uploads):
+        shutil.rmtree(soa_folder_path, ignore_errors=True)
+        return jsonify({"error": "One or more generated SOA workbooks are invalid."}), 400
+    soa_paths_by_transmittal = {
+        entry["transmittal"]: str(soa_files[int(entry["file_index"])])
+        for entry in mapping
+    }
+
+    run_id = uuid.uuid4().hex
+    _write_soa_snapshot(user.id, {
+        "run_id": run_id,
+        "server_instance": _server_instance_id,
+        "transmittals": transmittals,
+        "progress": {},
+        "current": 0,
+        "total": len(transmittals),
+        "running": True,
+        "done": False,
+        "failed": False,
+        "stopped": False,
+        "message": "Starting Manual Encode SOA uploads.",
+        "updated_at": utc_now().isoformat(),
+    })
+    stop_event = threading.Event()
+    _soa_runs[user.id] = {"stop_event": stop_event}
+    threading.Thread(
+        target=_run_soa_automation,
+        args=(
+            user.id,
+            beacon_settings,
+            str(soa_folder_path),
+            transmittals,
+            stop_event,
+            run_id,
+            soa_paths_by_transmittal,
+        ),
+        daemon=True,
+    ).start()
+    return jsonify({"started": True, "run_id": run_id})
 
 
 @app.route("/api/soa/status", methods=["GET", "DELETE"])
