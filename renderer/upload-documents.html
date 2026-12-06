@@ -60,21 +60,35 @@
     .pick-btn svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .pick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    details.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
-    details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, var(--bg-panel)); border-radius: var(--radius-md); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; transition: background-color .15s ease; }
-    details.fold > summary:hover { background: color-mix(in srgb, var(--warning) 24%, var(--bg-panel)); }
-    details.fold[open] > summary { border-radius: var(--radius-md) var(--radius-md) 0 0; }
-    details.fold > summary::-webkit-details-marker { display: none; }
-    details.fold > summary::after { content: "+"; color: var(--warning); font-size: 16px; line-height: 1; }
-    details.fold[open] > summary::after { content: "−"; }
-    details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .fold-title { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
-    .fold-help-icon { display: grid; width: 18px; height: 18px; flex: none; place-items: center; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border)); border-radius: 50%; font-size: 11px; font-weight: 900; line-height: 1; }
-    .fold-body { padding: 0 12px 12px; color: var(--text-sec); font-size: 11.5px; line-height: 1.6; }
-    .fold-body p { margin: 0; }
-    .fold-body p + p { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); }
-    .fold-body strong { color: var(--text-pri); }
-    .fold-body a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    /* ---------- Folder and document guide (button + modal) ---------- */
+    .guide-link {
+      flex: none; display: inline-flex; align-items: center; gap: 6px;
+      padding: 0; color: var(--warning); background: transparent; border: 0;
+      border-radius: 0; font: 700 11px var(--font-ui); cursor: pointer;
+      transition: color 0.15s ease;
+    }
+    .guide-link:hover { color: var(--text-pri); background: transparent; border-color: transparent; }
+    .guide-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .guide-modal .modal-box { max-width: 780px; max-height: 80vh; overflow-y: auto; padding: var(--gap-3) 26px; box-shadow: none; }
+    .guide-modal h2 {
+      font-family: var(--font-ui); text-align: left; color: var(--text-pri);
+      font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+      margin: 0 0 4px 0; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .guide-step { display: flex; gap: var(--gap-2); align-items: flex-start; padding: 14px 4px; border-bottom: 1px solid var(--border); }
+    .guide-step:last-of-type { border-bottom: none; }
+    .guide-step .step-title { color: var(--text-pri); font-weight: bold; font-size: 12px; letter-spacing: 0.2px; margin-bottom: 5px; }
+    .guide-step .step-desc { color: var(--text-sec); font-size: 11px; line-height: 1.6; white-space: pre-line; }
+    .guide-step a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .guide-modal .modal-actions { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+    .guide-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 15px; color: var(--text-sec); font-size: 11.5px; }
+    .guide-mode-pill { flex: none; padding: 5px 9px; color: var(--accent); background: var(--accent-soft); border: none; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; }
+    .guide-steps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .guide-steps-grid .guide-step { position: relative; display: block; min-height: 142px; padding: 15px 15px 14px 54px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .guide-steps-grid .guide-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .guide-step-number { position: absolute; top: 14px; left: 14px; width: 27px; height: 27px; display: grid; place-items: center; color: var(--accent); background: var(--bg-panel); border: 1px solid var(--accent); border-radius: 8px; font-size: 10.5px; font-weight: 900; }
+    .guide-step-note { margin-top: 8px; color: var(--accent); font-size: 10px; font-weight: 700; line-height: 1.45; }
+    @media (max-width: 680px) { .guide-steps-grid { grid-template-columns: 1fr; } .guide-steps-grid .guide-step { min-height: 0; } }
 
     .input-wrapper { flex: 1; min-height: 0; display: flex; }
     textarea { display: block; flex: 1; width: 100%; min-height: 160px; resize: none; padding: 12px; color: var(--text-pri); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); font: 12.5px/1.6 var(--font-ui); }
@@ -198,17 +212,12 @@
       <div class="section-label"><span>SETUP</span></div>
 
       <section class="panel setup-card">
-        <div class="step-head"><span class="step-badge">1</span><div class="step-copy"><h2>Document source</h2><p>Select the parent folder containing your patient folders.</p></div></div>
+        <div class="step-head"><span class="step-badge">1</span><div class="step-copy"><h2>Document source</h2><p>Select the parent folder containing your patient folders.</p></div><button class="guide-link" id="folderGuideBtn" type="button" aria-haspopup="dialog" aria-controls="modalRoot" aria-label="View folder and document guide"><span class="icon-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span>Guide</button></div>
         <div class="folder-box" id="folderBox">
           <label class="field-label" for="folderPath">Patient document folder</label>
           <input id="folderPath" readonly placeholder="No folder selected">
           <button id="browseFolder" class="pick-btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5a2 2 0 0 1 2-2h4l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9Z"/><path d="M10 8v5m-2-2 2 2 2-2"/></svg><span id="browseLabel">Choose parent folder</span></button>
         </div>
-        <details class="fold"><summary><span class="fold-title"><span class="fold-help-icon" aria-hidden="true">?</span>Matching guidance and supported documents</span></summary><div class="fold-body">
-          <p><strong>Matching guidance</strong><br>Folders can use the surname alone <strong>GONZAGA</strong> or surname first followed by the first name, such as <strong>GONZAGA ROMEL</strong>. When surnames repeat, the full first name is preferred; an initial can still narrow a match when initials differ. A date or day number (1 to 31) can also match the CF2 treatment dates. Examples: <strong>GONZAGA 15</strong>, <strong>GONZAGA AUG 13-15</strong>, or folders.</p>
-          <p><strong>Beabots supported documents to upload</strong><br><strong>SOA</strong> - SOA (GONZAGA SOA), <strong>CSF</strong> - CSF (GONZAGA CSF), <strong>PBEF</strong> - COE (GONZAGA PBEF), <strong>CF4</strong> - OTH (GONZAGA CF4), <strong>AF</strong> - AF (GONZAGA AF), <strong>TX</strong> - OTH (GONZAGA TX)</p>
-          <p>Documents not included? Contact the developer: <a href="mailto:gonzagaromel19@gmail.com">Email</a> or <a href="viber://chat?number=%2B639556845324">Viber</a>.</p>
-        </div></details>
       </section>
 
       <section class="panel setup-card grow" aria-labelledby="transmittalsTitle">

@@ -210,6 +210,85 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
 
+// ---------------------------------------------------------------------------
+// File matching guide modal
+// ---------------------------------------------------------------------------
+const fileMatchingGuideBtn = document.getElementById("fileMatchingGuideBtn");
+const fileMatchingGuideSteps = [
+  {
+    title: "One row per claim",
+    description: "Use the New Draft CF2 Excel template with one completed patient row per claim.",
+    note: "Blank rows are ignored.",
+  },
+  {
+    title: "Name each SOA file",
+    description: "The SOA file count must equal the number of completed patient rows. Name each SOA with the patient's surname and first name, such as GONZAGA ROMEL or GONZAGA.",
+    note: "The claim month and year interpret treatment dates.",
+  },
+  {
+    title: "Shared surnames",
+    description: "A surname alone, such as GONZAGA, works only when it identifies one patient. For patients with the same surname, add an initial or full first name.",
+    note: "If needed, include a treatment date or day, such as GONZAGA AUG 13-15 or GONZAGA 15.",
+  },
+  {
+    title: "Keep names unambiguous",
+    description: "Comma-formatted workbook names are normalized during the check. Every selected file must match one patient only.",
+    note: "Duplicates and ambiguous matches are not accepted.",
+  },
+  {
+    title: "Fix mismatches before running",
+    description: "If a match is missing, ambiguous, or duplicated, the run stops before any draft is created.",
+    note: "No Beacon drafts are created until every SOA file matches.",
+  },
+  {
+    title: "Review, then start the run",
+    description: "Run All creates claim drafts and encodes claim data in Beacon; it does not submit claims to PhilHealth.",
+    note: "Billing contact fields are optional. CF4 uses your saved settings or app defaults.",
+  },
+];
+
+function closeFileMatchingGuide() {
+  document.getElementById("modalRoot").innerHTML = "";
+  fileMatchingGuideBtn?.focus();
+}
+
+function openFileMatchingGuide() {
+  const root = document.getElementById("modalRoot");
+  const stepsHtml = fileMatchingGuideSteps.map((step, index) => `
+    <div class="guide-step">
+      <div class="guide-step-number">${index + 1}</div>
+      <div class="step-title">${step.title}</div>
+      <div class="step-desc">${step.description}</div>
+      <div class="guide-step-note">${step.note}</div>
+    </div>`).join("");
+  root.innerHTML = `
+    <div class="modal-overlay guide-modal">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="fileMatchingGuideTitle">
+        <h2 id="fileMatchingGuideTitle">FILE MATCHING GUIDE</h2>
+        <div class="guide-intro">
+          <span>Match each SOA file to one patient before starting the run.</span>
+          <span class="guide-mode-pill">FILE MATCHING</span>
+        </div>
+        <div class="guide-steps-grid">${stepsHtml}</div>
+        <div class="modal-actions" style="justify-content: center; margin-top: 10px;">
+          <button class="cyber-btn" id="fileMatchingGuideOk" type="button">OK</button>
+        </div>
+      </div>
+    </div>`;
+  const overlay = root.querySelector(".guide-modal");
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closeFileMatchingGuide();
+  });
+  const okButton = document.getElementById("fileMatchingGuideOk");
+  okButton.addEventListener("click", closeFileMatchingGuide);
+  okButton.focus();
+}
+
+fileMatchingGuideBtn?.addEventListener("click", openFileMatchingGuide);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && document.querySelector("#modalRoot .guide-modal")) closeFileMatchingGuide();
+});
+
 function completedSuccessfully(item) {
   return item.cf2 === "success"
     && item.soa === "success"

@@ -83,17 +83,37 @@
   details.fold > summary::after { content: "+"; color: var(--text-sec); font-size: 16px; line-height: 1; }
   details.fold[open] > summary::after { content: "−"; }
   details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  #matchFold > summary { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, var(--bg-panel)); border-radius: var(--radius-md); transition: background-color .15s ease; }
-  #matchFold > summary:hover { background: color-mix(in srgb, var(--warning) 24%, var(--bg-panel)); }
-  #matchFold[open] > summary { border-radius: var(--radius-md) var(--radius-md) 0 0; }
-  #matchFold > summary::after { color: var(--warning); }
-  .match-fold-title { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
-  .match-fold-help-icon { display: grid; width: 18px; height: 18px; flex: none; place-items: center; color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--bg-panel)); border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border)); border-radius: 50%; font-size: 11px; font-weight: 900; line-height: 1; }
   details.fold .fold-body { padding: 0 12px 12px; }
   .fold-body p { margin: 0 0 10px; color: var(--text-sec); font-size: 11.5px; }
-  .match-quick { margin: 0; padding-left: 17px; color: var(--text-sec); font-size: 12px; line-height: 1.6; }
-  .match-quick b, .match-full b { color: var(--text-pri); }
-  .match-full { margin: 8px 0 0; padding-left: 17px; display: grid; gap: 5px; color: var(--text-sec); font-size: 11.5px; line-height: 1.55; }
+
+  /* ---------- File matching guide (button + modal) ---------- */
+  .guide-link {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    padding: 0; color: var(--warning); background: transparent; border: 0;
+    border-radius: 0; font: 700 11px var(--font-ui); cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .guide-link:hover { color: var(--text-pri); background: transparent; border-color: transparent; }
+  .guide-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .guide-modal .modal-box { max-width: 780px; max-height: 80vh; overflow-y: auto; padding: var(--gap-3) 26px; box-shadow: none; }
+  .guide-modal h2 {
+    font-family: var(--font-ui); text-align: left; color: var(--text-pri);
+    font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+    margin: 0 0 4px 0; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .guide-step { display: flex; gap: var(--gap-2); align-items: flex-start; padding: 14px 4px; border-bottom: 1px solid var(--border); }
+  .guide-step:last-of-type { border-bottom: none; }
+  .guide-step .step-title { color: var(--text-pri); font-weight: bold; font-size: 12px; letter-spacing: 0.2px; margin-bottom: 5px; }
+  .guide-step .step-desc { color: var(--text-sec); font-size: 11px; line-height: 1.6; white-space: pre-line; }
+  .guide-modal .modal-actions { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+  .guide-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 15px; color: var(--text-sec); font-size: 11.5px; }
+  .guide-mode-pill { flex: none; padding: 5px 9px; color: var(--accent); background: var(--accent-soft); border: none; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; }
+  .guide-steps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .guide-steps-grid .guide-step { position: relative; display: block; min-height: 142px; padding: 15px 15px 14px 54px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .guide-steps-grid .guide-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .guide-step-number { position: absolute; top: 14px; left: 14px; width: 27px; height: 27px; display: grid; place-items: center; color: var(--accent); background: var(--bg-panel); border: 1px solid var(--accent); border-radius: 8px; font-size: 10.5px; font-weight: 900; }
+  .guide-step-note { margin-top: 8px; color: var(--accent); font-size: 10px; font-weight: 700; line-height: 1.45; }
+  @media (max-width: 680px) { .guide-steps-grid { grid-template-columns: 1fr; } .guide-steps-grid .guide-step { min-height: 0; } }
 
   /* Preflight checklist (was "Run summary") */
   .sum-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
@@ -103,7 +123,6 @@
   .sum-list li.ok strong { color: var(--text-pri); }
   .sum-list strong { display: block; color: var(--text-sec); font-size: 12px; overflow-wrap: anywhere; }
   .sum-list span.sub { display: block; font-size: 11px; }
-  .cf4-note { margin: 0; color: var(--text-sec); font-size: 11px; line-height: 1.5; }
 
   /* ---------- Review & Run: summary panel and progress card ---------- */
   .review-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--gap-1); padding: 12px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -262,7 +281,7 @@
       <div class="section-label"><span>SETUP</span></div>
 
       <section class="panel setup-card">
-        <div class="step-head"><span class="step-badge">1</span><div class="step-copy"><h2>Select files</h2><p>One workbook, plus one SOA file per patient. You can drop files onto the boxes.</p></div></div>
+        <div class="step-head"><span class="step-badge">1</span><div class="step-copy"><h2>Select files</h2><p>One workbook, plus one SOA file per patient. You can drop files onto the boxes.</p></div><button class="guide-link" id="fileMatchingGuideBtn" type="button" aria-haspopup="dialog" aria-controls="modalRoot"><span class="icon-flat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span>Guide</button></div>
 
         <section class="upload-card" id="workbookCard">
           <div class="upload-title">CF2 workbook <em>· required</em></div>
@@ -276,11 +295,6 @@
           <div class="chips" id="soaChips" aria-label="Selected SOA files"></div>
           <div class="picker-row"><label class="picker-button" for="soaFiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg><span id="soaPickerText">Choose SOA files</span></label><input class="file-input" id="soaFiles" name="soa_files" type="file" accept=".xlsx,.xls" multiple required><div class="file-meta" id="soaMeta"><strong>No SOA files selected</strong>Names will be checked against the workbook.</div></div>
         </section>
-
-        <details class="fold" id="matchFold"><summary><span class="match-fold-title"><span class="match-fold-help-icon" aria-hidden="true">?</span>How file matching works</span></summary><div class="fold-body">
-          <ul class="match-quick"><li>The SOA file count must equal the number of completed patient rows.</li><li>Name each SOA with the patient's <b>surname and first name</b>, such as <b>GONZAGA ROMEL</b> or <b>GONZAGA</b>.</li><li>If a match is missing, ambiguous, or duplicated, the run stops <b>before any draft is created</b>.</li></ul>
-          <ol class="match-full"><li>Use the <b>New Draft CF2 Excel template</b> with one completed patient row per claim. Blank rows are ignored.</li><li>A surname alone, such as <b>GONZAGA</b>, works only when it identifies one patient. Comma-formatted workbook names are normalized during the check.</li><li>For patients with the same surname, add an initial or full first name. If needed, include a treatment date or day, such as <b>GONZAGA AUG 13-15</b> or <b>GONZAGA 15</b>. Every selected file must match one patient only.</li><li>The claim month and year interpret treatment dates. Billing contact fields are optional. CF4 uses your saved settings, or app defaults if none are saved.</li><li>Run All creates claim drafts and encodes claim data in Beacon; it does <b>not</b> submit claims to PhilHealth.</li></ol>
-        </div></details>
       </section>
 
       <section class="panel setup-card">
@@ -304,7 +318,6 @@
           <li class="ok" id="sumPeriod"><span class="sum-mark" aria-hidden="true">✓</span><span><strong id="sumPeriodText">Period</strong></span></li>
           <li class="ok"><span class="sum-mark" aria-hidden="true">✓</span><span><strong>eSOA generated automatically</strong><span class="sub">Validated, generated and uploaded after each SOA, before CF4.</span></span></li>
         </ul>
-        <p class="cf4-note">Creates drafts and encodes claim data in Beacon. It does not submit to PhilHealth.</p>
       </section>
     </form>
 
@@ -362,6 +375,7 @@
 
   </div>
 </div>
+<div id="modalRoot"></div>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
 <script src="js/common.js"></script>
 <script src="vendor/lucide/lucide.min.js"></script>

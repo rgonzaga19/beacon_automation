@@ -34,6 +34,76 @@ function clearLogUi() {
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 }
+
+// ---------------------------------------------------------------------------
+// Folder and document guide modal
+// ---------------------------------------------------------------------------
+const folderGuideBtn = document.getElementById("folderGuideBtn");
+const folderGuideSteps = [
+  {
+    title: "Name the patient folder",
+    description: "Folders can use the surname alone, such as <strong>GONZAGA</strong>, or surname first followed by the first name, such as <strong>GONZAGA ROMEL</strong>.",
+    note: "Folder names are matched to the names in the CF2 workbook.",
+  },
+  {
+    title: "Repeated surnames and dates",
+    description: "When surnames repeat, the full first name is preferred; an initial can still narrow a match when initials differ. A date or day number (1 to 31) can also match the CF2 treatment dates.",
+    note: "Examples: GONZAGA 15, GONZAGA AUG 13-15.",
+  },
+  {
+    title: "Supported documents",
+    description: "<strong>SOA</strong> - SOA (GONZAGA SOA)<br><strong>CSF</strong> - CSF (GONZAGA CSF)<br><strong>PBEF</strong> - COE (GONZAGA PBEF)<br><strong>CF4</strong> - OTH (GONZAGA CF4)<br><strong>AF</strong> - AF (GONZAGA AF)<br><strong>TX</strong> - OTH (GONZAGA TX)",
+    note: "Beacon accepts PDF and image documents up to 2 MB each.",
+  },
+  {
+    title: "Need another document type?",
+    description: "Documents not included? Contact the developer: <a href=\"mailto:gonzagaromel19@gmail.com\">Email</a> or <a href=\"viber://chat?number=%2B639556845324\">Viber</a>.",
+    note: "",
+  },
+];
+
+function closeFolderGuide() {
+  document.getElementById("modalRoot").innerHTML = "";
+  folderGuideBtn?.focus();
+}
+
+function openFolderGuide() {
+  const root = document.getElementById("modalRoot");
+  const stepsHtml = folderGuideSteps.map((step, index) => `
+    <div class="guide-step">
+      <div class="guide-step-number">${index + 1}</div>
+      <div class="step-title">${step.title}</div>
+      <div class="step-desc">${step.description}</div>
+      ${step.note ? `<div class="guide-step-note">${step.note}</div>` : ""}
+    </div>`).join("");
+  root.innerHTML = `
+    <div class="modal-overlay guide-modal">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="folderGuideTitle">
+        <h2 id="folderGuideTitle">DOCUMENT UPLOAD GUIDE</h2>
+        <div class="guide-intro">
+          <span>Match patient folders and supported documents before starting the upload.</span>
+          <span class="guide-mode-pill">UPLOAD DOCUMENTS</span>
+        </div>
+        <div class="guide-steps-grid">${stepsHtml}</div>
+        <div class="modal-actions" style="justify-content: center; margin-top: 10px;">
+          <button class="cyber-btn" id="folderGuideOk" type="button">OK</button>
+        </div>
+      </div>
+    </div>`;
+  const overlay = root.querySelector(".guide-modal");
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closeFolderGuide();
+  });
+  const okButton = document.getElementById("folderGuideOk");
+  okButton.addEventListener("click", closeFolderGuide);
+  okButton.focus();
+}
+
+folderGuideBtn?.addEventListener("click", openFolderGuide);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && document.querySelector("#modalRoot .guide-modal")) closeFolderGuide();
+});
+
 function normalizeStatus(value) {
   const status = String(value || "").toLowerCase();
   return ["running", "success", "failed", "skipped"].includes(status) ? status : "waiting";
