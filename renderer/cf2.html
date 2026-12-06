@@ -267,8 +267,8 @@
   /* ---------- Review & Run ---------- */
   .review-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   #summaryLogPanel { flex: 1; min-height: 0; display: block; }
-  /* The batch board draws its own cards; strip the outer log-box frame/padding. */
-  #summaryLogPanel:has(.batch-board) { padding: 0; border: 0; background: transparent; overflow: hidden; white-space: normal; }
+  /* Fill the whole summary area with a panel so the status cards and table sit on one surface. */
+  #summaryLogPanel:has(.batch-board) { padding: 12px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; white-space: normal; }
   .log-line.ERROR { color: var(--error, #ff6b6b); }
 
   /* Empty state shown while the summary panel has no content */

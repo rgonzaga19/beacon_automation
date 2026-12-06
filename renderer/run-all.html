@@ -105,14 +105,15 @@
   .sum-list span.sub { display: block; font-size: 11px; }
   .cf4-note { margin: 0; color: var(--text-sec); font-size: 11px; line-height: 1.5; }
 
-  /* ---------- Review & Run: progress card ---------- */
-  .run-progress { flex: none; padding: 12px 14px; background: transparent; border: 0; border-radius: 0; }
+  /* ---------- Review & Run: summary panel and progress card ---------- */
+  .review-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--gap-1); padding: 12px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .run-progress { flex: none; padding: 12px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
   .run-progress[hidden] { display: block; } /* always visible: idle state shows "Ready to run" */
   .rp-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
   .rp-title { min-width: 0; color: var(--text-pri); font-size: 13px; font-weight: 700; }
   .rp-title small { display: block; margin-top: 2px; color: var(--text-sec); font-size: 11.5px; font-weight: 500; }
   .rp-count { flex: none; padding: 4px 9px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; font: 800 11px var(--font-ui); white-space: nowrap; }
-  .rp-track { height: 6px; overflow: hidden; background: var(--bg-card); border-radius: 999px; }
+  .rp-track { height: 6px; overflow: hidden; background: var(--bg-panel); border-radius: 999px; }
   .rp-fill { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .4s ease; }
   .rp-track.indeterminate .rp-fill { width: 30%; animation: rp-slide 1.5s ease-in-out infinite alternate; }
   @keyframes rp-slide { from { transform: translateX(0); } to { transform: translateX(230%); } }
@@ -311,25 +312,27 @@
     <div class="review-col">
       <div class="section-label"><span>REVIEW &amp; RUN</span></div>
 
-      <section class="run-progress" id="runProgress" aria-live="polite">
-        <div class="rp-top"><div class="rp-title" id="rpTitle">Add files to begin<small id="rpSub">Choose the CF2 workbook and the patient SOA files.</small></div><span class="rp-count" id="rpCount">0/0 done</span></div>
-        <div class="rp-track" id="rpTrack" role="progressbar" aria-label="Run progress" aria-valuemin="0" aria-valuemax="100"><div class="rp-fill" id="rpFill"></div></div>
-        <div id="status" role="status" aria-live="polite"></div>
-        <div id="error" role="alert"></div>
-      </section>
+      <div class="review-stage">
+        <section class="run-progress" id="runProgress" aria-live="polite">
+          <div class="rp-top"><div class="rp-title" id="rpTitle">Add files to begin<small id="rpSub">Choose the CF2 workbook and the patient SOA files.</small></div><span class="rp-count" id="rpCount">0/0 done</span></div>
+          <div class="rp-track" id="rpTrack" role="progressbar" aria-label="Run progress" aria-valuemin="0" aria-valuemax="100"><div class="rp-fill" id="rpFill"></div></div>
+          <div id="status" role="status" aria-live="polite"></div>
+          <div id="error" role="alert"></div>
+        </section>
 
-      <div class="run-tiles" id="tally" aria-live="polite">
-        <div class="run-tile"><div class="label">Total</div><div class="value" id="tTotal">0</div></div>
-        <div class="run-tile success"><div class="label">Completed</div><div class="value" id="tDone">0</div></div>
-        <div class="run-tile running"><div class="label">Running</div><div class="value" id="tRun">0</div></div>
-        <div class="run-tile error"><div class="label">Need attention</div><div class="value" id="tFail">0</div></div>
+        <div class="run-tiles" id="tally" aria-live="polite">
+          <div class="run-tile"><div class="label">Total</div><div class="value" id="tTotal">0</div></div>
+          <div class="run-tile success"><div class="label">Completed</div><div class="value" id="tDone">0</div></div>
+          <div class="run-tile running"><div class="label">Running</div><div class="value" id="tRun">0</div></div>
+          <div class="run-tile error"><div class="label">Need attention</div><div class="value" id="tFail">0</div></div>
+        </div>
+
+        <section class="results-card" aria-label="Run results">
+          <div id="resultsWrap"><table><thead><tr><th>Patient</th><th>Transmittal</th><th>Progress</th><th>Details</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
+          <p class="result-help">If CF2 succeeds but a later stage fails, use <b>Retry remaining stages</b> on that patient. No second draft is created. Stop requests take effect at a safe step boundary.</p>
+          <span class="results-copy-status" id="copyTransmittalsStatus" aria-live="polite"></span>
+        </section>
       </div>
-
-      <section class="results-card" aria-label="Run results">
-        <div id="resultsWrap"><table><thead><tr><th>Patient</th><th>Transmittal</th><th>Progress</th><th>Details</th></tr></thead><tbody id="resultsBody"></tbody></table></div>
-        <p class="result-help">If CF2 succeeds but a later stage fails, use <b>Retry remaining stages</b> on that patient. No second draft is created. Stop requests take effect at a safe step boundary.</p>
-        <span class="results-copy-status" id="copyTransmittalsStatus" aria-live="polite"></span>
-      </section>
 
       <div class="action-bar">
         <button id="startBtn" class="solid-btn" type="submit" form="runForm"><i data-lucide="play" data-icon-size="16" aria-hidden="true"></i>Start Run All</button>
