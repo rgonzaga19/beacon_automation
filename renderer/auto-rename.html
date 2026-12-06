@@ -6,7 +6,7 @@
   <title>PDF Auto Rename</title>
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/auto-rename.css?v=rename-modal-20261123">
+  <link rel="stylesheet" href="css/auto-rename.css?v=icon-toolbar-20261206">
 </head>
 <body>
   <header class="rename-header">
@@ -15,8 +15,8 @@
       <p>Group claim PDFs, fix any order mismatch, review the proposed names, then download the renamed set.</p>
     </div>
     <div class="header-stats" aria-live="polite">
-      <span class="stat"><b id="statFiles">0</b> PDFs</span>
-      <span class="stat"><b id="statGroups">0</b> groups</span>
+      <span class="stat"><i data-lucide="files" data-icon-size="13"></i><b id="statFiles">0</b> PDFs</span>
+      <span class="stat"><i data-lucide="layers" data-icon-size="13"></i><b id="statGroups">0</b> groups</span>
     </div>
   </header>
 
@@ -33,6 +33,7 @@
             </div>
             <label class="dropzone" id="dropzone">
               <input id="pdfFiles" type="file" accept=".pdf,.zip,.rar,application/pdf,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple>
+              <i data-lucide="upload-cloud" data-icon-size="24" class="drop-icon"></i>
               <strong>Drop PDFs or ZIP/RAR archives here, or click to browse</strong>
               <small id="pdfHint">PDFs inside ZIP or RAR archives are extracted in your browser.</small>
             </label>
@@ -41,7 +42,7 @@
             <div class="section-heading order-head">
               <span class="step">02</span>
               <div><h2>Document order</h2><p>Move types with the arrows. Saved on this device.</p></div>
-              <button id="addType" class="quiet-btn small-btn" type="button">+ Add type</button>
+              <button id="addType" class="quiet-btn small-btn" type="button"><i data-lucide="plus" data-icon-size="14"></i>Add type</button>
             </div>
             <div id="documentOrder" class="order-list"></div>
           </div>
@@ -57,27 +58,22 @@
         <div class="toolbar">
           <div class="toolbar-main">
             <div class="tool-group" aria-label="Group controls">
-              <label class="inline">Auto-group every <input id="groupSize" type="number" min="1" value="4"> files</label>
-              <button id="autoGroup" class="quiet-btn small-btn" type="button">Regroup</button>
-              <button id="addGroup" class="quiet-btn small-btn" type="button">+ Add group</button>
-              <button id="undoBtn" class="quiet-btn small-btn" type="button" disabled>↶ Undo</button>
+              <label class="inline"><i data-lucide="layers" data-icon-size="12"></i>Auto-group every <input id="groupSize" type="number" min="1" value="4"> files</label>
+              <button id="autoGroup" class="quiet-btn small-btn" type="button"><i data-lucide="layout-grid" data-icon-size="14"></i>Regroup</button>
+              <button id="addGroup" class="quiet-btn small-btn" type="button"><i data-lucide="folder-plus" data-icon-size="14"></i>Add group</button>
+              <button id="undoBtn" class="quiet-btn small-btn" type="button" disabled><i data-lucide="undo-2" data-icon-size="14"></i>Undo</button>
             </div>
-            <details class="toolbar-more">
-              <summary class="quiet-btn small-btn">More actions</summary>
-              <div class="toolbar-more-actions">
-                <button id="pasteGroupNames" class="quiet-btn small-btn" type="button">Paste names from clipboard</button>
-                <button id="copyNamesToFolders" class="quiet-btn small-btn" type="button">Copy filenames to folder names</button>
-              </div>
-            </details>
+            <button id="pasteGroupNames" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Paste names from clipboard" aria-label="Paste names from clipboard"><i data-lucide="clipboard-paste" data-icon-size="14"></i></button>
+            <button id="copyNamesToFolders" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Copy filenames to folder names" aria-label="Copy filenames to folder names"><i data-lucide="copy" data-icon-size="14"></i></button>
           </div>
           <div class="tool-group toolbar-utilities" aria-label="Workspace controls">
-            <button id="toggleViewer" class="quiet-btn small-btn" type="button" aria-controls="viewer" aria-expanded="true">Hide document preview</button>
-            <button id="clearBtn" class="quiet-btn small-btn" type="button">Clear</button>
+            <button id="toggleViewer" class="quiet-btn small-btn" type="button" aria-controls="viewer" aria-expanded="true"><i data-lucide="eye-off" data-icon-size="14"></i><span id="toggleViewerLabel">Hide document preview</span></button>
+            <button id="clearBtn" class="quiet-btn small-btn" type="button"><i data-lucide="trash-2" data-icon-size="14"></i>Clear</button>
           </div>
         </div>
         <div id="groupBoard" class="board"><p class="empty">Choose PDFs to create groups.</p></div>
         <div class="actions">
-          <button id="previewBtn" class="primary-btn" type="button">Analyze and preview</button>
+          <button id="previewBtn" class="primary-btn" type="button"><i data-lucide="scan-search" data-icon-size="15"></i>Analyze and preview</button>
           <span id="status" role="status" aria-live="polite">Choose files to get started.</span>
         </div>
       </section>
@@ -90,7 +86,7 @@
             <div><h2>Review &amp; confirm</h2><p id="summary">Your proposed filenames will appear here.</p></div>
           </div>
           <div class="review-actions">
-            <button id="downloadBtn" class="primary-btn" type="button" disabled>Rename and download ZIP</button>
+            <button id="downloadBtn" class="primary-btn" type="button" disabled><i data-lucide="download" data-icon-size="15"></i>Rename and download ZIP</button>
           </div>
         </div>
         <div id="orderBanner" class="banner" hidden></div>
@@ -109,15 +105,15 @@
       <div class="viewer-head">
         <div><h2>Document preview</h2><p id="viewerPos">Select a PDF to preview it.</p></div>
         <div class="viewer-nav">
-          <button id="expandViewer" class="quiet-btn small-btn" type="button" aria-expanded="false" aria-label="Expand document preview">Expand</button>
-          <button id="prevFile" class="quiet-btn small-btn" type="button" title="Previous file (←)">←</button>
-          <button id="nextFile" class="quiet-btn small-btn" type="button" title="Next file (→)">→</button>
-          <button id="closeViewer" class="quiet-btn small-btn" type="button" aria-label="Hide document preview" title="Hide document preview">×</button>
+          <button id="expandViewer" class="quiet-btn small-btn" type="button" aria-expanded="false" aria-label="Expand document preview"><i data-lucide="maximize-2" data-icon-size="14"></i><span id="expandViewerLabel">Expand</span></button>
+          <button id="prevFile" class="quiet-btn small-btn" type="button" aria-label="Previous file" title="Previous file (←)"><i data-lucide="arrow-left" data-icon-size="14"></i></button>
+          <button id="nextFile" class="quiet-btn small-btn" type="button" aria-label="Next file" title="Next file (→)"><i data-lucide="arrow-right" data-icon-size="14"></i></button>
+          <button id="closeViewer" class="quiet-btn small-btn" type="button" aria-label="Hide document preview" title="Hide document preview"><i data-lucide="x" data-icon-size="14"></i></button>
         </div>
       </div>
       <dl class="viewer-info" id="viewerInfo" hidden>
-        <div><dt>File</dt><dd id="viName"></dd></div>
-        <div><dt>Type &amp; group</dt><dd><span class="type-badge" id="viType"></span> <span id="viGroup"></span></dd></div>
+        <div><dt><i data-lucide="file-text" data-icon-size="12"></i>File</dt><dd id="viName"></dd></div>
+        <div><dt><i data-lucide="tags" data-icon-size="12"></i>Type &amp; group</dt><dd><span class="type-badge" id="viType"></span> <span id="viGroup"></span></dd></div>
       </dl>
       <div class="viewer-frame">
         <iframe id="viewerFrame" title="PDF preview" hidden></iframe>
@@ -135,6 +131,9 @@
       <p id="renameGeneratingMessage">Preparing your renamed files and building the ZIP. Please wait.</p>
     </div>
   </dialog>
-  <script src="js/auto-rename.js?v=rename-modal-zip-20261123"></script>
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="js/icons.js"></script>
+  <script>BeabotsIcons.hydrate();</script>
+  <script src="js/auto-rename.js?v=icon-toolbar-20261206"></script>
 </body>
 </html>

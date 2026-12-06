@@ -35,12 +35,22 @@ function el(tag, cls, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
-function iconBtn(label, text, handler, disabled = false) {
-  const b = el("button", "icon-btn", text);
+function iconEl(name, size = 14) {
+  return BeabotsIcons.create(name, { size, strokeWidth: 2 });
+}
+function setButtonIcon(button, name, size = 14) {
+  const svg = iconEl(name, size);
+  const current = button.querySelector("svg");
+  if (current) current.replaceWith(svg);
+  else button.prepend(svg);
+}
+function iconBtn(label, iconName, handler, disabled = false) {
+  const b = el("button", "icon-btn");
   b.type = "button";
   b.title = label;
   b.setAttribute("aria-label", label);
   b.disabled = disabled;
+  b.append(iconEl(iconName));
   b.addEventListener("click", (e) => { e.stopPropagation(); handler(); });
   return b;
 }
@@ -122,9 +132,9 @@ function addDocumentType(value = "") {
   input.placeholder = "TYPE";
   input.setAttribute("aria-label", "Document type");
   input.addEventListener("input", orderChanged);
-  const up = iconBtn("Move document type earlier", "↑", () => moveType(item, -1));
-  const down = iconBtn("Move document type later", "↓", () => moveType(item, 1));
-  const remove = iconBtn("Remove document type", "×", () => { item.remove(); orderChanged(); });
+  const up = iconBtn("Move document type earlier", "arrow-up", () => moveType(item, -1));
+  const down = iconBtn("Move document type later", "arrow-down", () => moveType(item, 1));
+  const remove = iconBtn("Remove document type", "x", () => { item.remove(); orderChanged(); });
   item.append(input, up, down, remove);
   orderList.append(item);
 }
@@ -356,8 +366,9 @@ function fileRow(id, gi, pos) {
   li.dataset.id = id;
   if (id === state.selectedId) li.classList.add("selected");
 
-  const grip = el("span", "grip", "⋮⋮");
+  const grip = el("span", "grip");
   grip.setAttribute("aria-hidden", "true");
+  grip.append(iconEl("grip-vertical"));
   const badge = el("span", "type-badge" + (type === "EXTRA" ? " extra" : ""), type);
   const name = el("button", "file-name", f.name);
   name.type = "button";
@@ -367,10 +378,10 @@ function fileRow(id, gi, pos) {
   const tools = el("div", "row-tools");
   const list = gi >= 0 ? state.groups[gi].fileIds : state.unassigned;
   tools.append(
-    iconBtn("Move up", "↑", () => nudge(id, -1), pos === 0),
-    iconBtn("Move down", "↓", () => nudge(id, 1), pos === list.length - 1),
+    iconBtn("Move up", "arrow-up", () => nudge(id, -1), pos === 0),
+    iconBtn("Move down", "arrow-down", () => nudge(id, 1), pos === list.length - 1),
   );
-  if (gi >= 0) tools.append(iconBtn("Start a new group from this file", "✂", () => splitAt(id), pos === 0));
+  if (gi >= 0) tools.append(iconBtn("Start a new group from this file", "scissors", () => splitAt(id), pos === 0));
   const sel = el("select", "move-select");
   sel.setAttribute("aria-label", "Move to another group");
   sel.append(new Option("Move…", ""));
@@ -397,8 +408,8 @@ function groupCard(group, gi) {
     head.append(el("span", `pill ${st.cls}`, st.text));
     const acts = el("div", "gc-actions");
     acts.append(
-      iconBtn("Merge into previous group", "⤒", () => mergeUp(gi), gi === 0),
-      iconBtn("Delete group (files become unassigned)", "✕", () => deleteGroup(gi)),
+      iconBtn("Merge into previous group", "merge", () => mergeUp(gi), gi === 0),
+      iconBtn("Delete group (files become unassigned)", "trash-2", () => deleteGroup(gi)),
     );
     head.append(acts);
   }
@@ -552,25 +563,17 @@ toggleViewerBtn.addEventListener("click", () => {
   $("viewer").hidden = hidden;
   $("viewer").closest(".layout").classList.toggle("viewer-hidden", hidden);
   toggleViewerBtn.setAttribute("aria-expanded", String(!hidden));
-  toggleViewerBtn.textContent = hidden ? "Show document preview" : "Hide document preview";
+  $("toggleViewerLabel").textContent = hidden ? "Show document preview" : "Hide document preview";
+  setButtonIcon(toggleViewerBtn, hidden ? "eye" : "eye-off");
   if (hidden) setViewerExpanded(false);
 });
 $("closeViewer").addEventListener("click", () => toggleViewerBtn.click());
-const toolbarMore = document.querySelector(".toolbar-more");
-document.addEventListener("click", (e) => {
-  if (!toolbarMore.contains(e.target)) toolbarMore.open = false;
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && toolbarMore.open) {
-    toolbarMore.open = false;
-    toolbarMore.querySelector("summary").focus();
-  }
-});
 function setViewerExpanded(expanded) {
   $("viewer").classList.toggle("expanded", expanded);
   expandViewerBtn.setAttribute("aria-expanded", String(expanded));
   expandViewerBtn.setAttribute("aria-label", expanded ? "Restore document preview size" : "Expand document preview");
-  expandViewerBtn.textContent = expanded ? "Shrink" : "Expand";
+  $("expandViewerLabel").textContent = expanded ? "Shrink" : "Expand";
+  setButtonIcon(expandViewerBtn, expanded ? "minimize-2" : "maximize-2");
 }
 expandViewerBtn.addEventListener("click", () => setViewerExpanded(!$("viewer").classList.contains("expanded")));
 document.addEventListener("keydown", (e) => {
