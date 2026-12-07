@@ -18,6 +18,7 @@ htmlcov/
 !/tests/
 /tests/*
 !/tests/test_manual_encode_soa.py
+!/tests/test_documents.py
 
 ###############################################################################
 # Virtual Environment

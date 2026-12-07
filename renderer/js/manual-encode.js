@@ -105,17 +105,55 @@ function setLogDrawer(open) {
   document.getElementById("manualLogToggle").setAttribute("aria-expanded", String(open));
 }
 
+function updateManualDetailCount() {
+  const log = document.getElementById("manualDetailLog");
+  const count = document.getElementById("manualDetailCount");
+  if (!log || !count) return;
+  const lines = log.children.length;
+  count.textContent = `${lines} line${lines === 1 ? "" : "s"}`;
+}
+
+function clearManualDetailLog() {
+  document.getElementById("manualDetailLog")?.replaceChildren();
+  updateManualDetailCount();
+}
+
 function appendManualDetailLog(message, level = "INFO") {
   const log = document.getElementById("manualDetailLog");
+  const rawLevel = String(level || "INFO").toUpperCase();
+  const normalizedLevel = ["INFO", "SUCCESS", "WARNING", "ERROR"].includes(rawLevel)
+    ? rawLevel
+    : "INFO";
   const line = document.createElement("p");
-  const timestamp = new Date().toLocaleTimeString();
-  line.className = `manual-detail-line ${level}`;
-  line.textContent = `[${timestamp}] [${level}] ${message}`;
+  const timestamp = new Date().toLocaleTimeString([], {
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  line.className = `manual-detail-line ${normalizedLevel}`;
+
+  const time = document.createElement("span");
+  time.className = "manual-detail-time";
+  time.textContent = timestamp;
+
+  const badge = document.createElement("span");
+  badge.className = "manual-detail-level";
+  badge.textContent = normalizedLevel;
+
+  const text = document.createElement("span");
+  text.className = "manual-detail-message";
+  text.textContent = message;
+
+  line.append(time, badge, text);
+  const followOutput = log.scrollHeight - log.scrollTop - log.clientHeight < 48;
   log.append(line);
-  log.scrollTop = log.scrollHeight;
+  while (log.children.length > 500) log.firstElementChild.remove();
+  if (followOutput) log.scrollTop = log.scrollHeight;
+  updateManualDetailCount();
   manualLogDrawer.classList.add("has-lines");
   manualLogPreview.textContent = message;
-  if (level === "ERROR") manualLogDrawer.classList.add("has-error");
+  if (normalizedLevel === "ERROR") manualLogDrawer.classList.add("has-error");
 }
 
 function scheduleManualLogStop() {
@@ -883,7 +921,7 @@ async function startOrStopAutomation() {
   manualLogActive = true;
   lastProgressLogState.clear();
   lastSoaLogState.clear();
-  document.getElementById("manualDetailLog").replaceChildren();
+  clearManualDetailLog();
   rows.forEach((row) => {
     row.transmittal = "";
     row.cf2Status = "";

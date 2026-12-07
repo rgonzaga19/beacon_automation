@@ -52,7 +52,7 @@ const folderGuideSteps = [
   },
   {
     title: "Supported documents",
-    description: "<strong>SOA</strong> - SOA (GONZAGA SOA)<br><strong>CSF</strong> - CSF (GONZAGA CSF)<br><strong>PBEF</strong> - COE (GONZAGA PBEF)<br><strong>CF4</strong> - OTH (GONZAGA CF4)<br><strong>AF</strong> - AF (GONZAGA AF)<br><strong>TX</strong> - OTH (GONZAGA TX)",
+    description: "<strong>SOA</strong> - SOA (GONZAGA SOA)<br><strong>CSF</strong> - CSF (GONZAGA CSF)<br><strong>PBEF</strong> - COE (GONZAGA PBEF)<br><strong>CF4</strong> - OTH (GONZAGA CF4)<br><strong>AF</strong> - HDA (GONZAGA AF)<br><strong>TX</strong> - HDR (GONZAGA TX)",
     note: "Beacon accepts PDF and image documents up to 2 MB each.",
   },
   {

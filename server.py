@@ -4106,14 +4106,18 @@ def _run_document_automation(user_id, beacon_settings, files_root, relative_path
     socketio.emit("documents_progress", {"status": "running"}, room=user_room(user_id))
     results = []
     failed = False
+    fatal_message = ""
     try:
         auth_key = browser_session.auth_context_key(beacon_settings, user_key=f"user:{user_id}")
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
-            browser_session.invalidate_auth_token()
+            # Reuse the token obtained during preflight instead of forcing a
+            # second login, which used to expose the whole run to transient
+            # token-endpoint 500s.
             facility_ids = soa_api.get_client_ids()
             _check_document_stop(stop_event)
             for current, number in enumerate(transmittals, start=1):
                 _check_document_stop(stop_event)
+                logger.info(f"Document upload {current}/{len(transmittals)}: transmittal {number}.")
                 progress = {"current": current, "total": len(transmittals), "transmittal": number, "status": "running"}
                 _update_document_snapshot(user_id, progress_item=progress, current=current, total=len(transmittals))
                 socketio.emit("documents_progress", {"run_id": run_id, "running": True, **progress}, room=user_room(user_id))
@@ -4285,16 +4289,20 @@ def _run_document_automation(user_id, beacon_settings, files_root, relative_path
                 except _DocumentStopRequested:
                     break
                 except Exception as exc:
+                    logger.error(f"Document upload failed for transmittal {number}: {exc}")
                     result = {"transmittal": number, "status": "failed", "message": str(exc)}
                     socketio.emit("documents_log", {"message": f"{number}: {exc}", "level": "ERROR"}, room=user_room(user_id))
                 results.append(result)
                 progress["status"] = result["status"]
+                progress["message"] = result.get("message", "")
                 _update_document_snapshot(user_id, progress_item=progress)
                 socketio.emit("documents_progress", {"run_id": run_id, "running": True, **progress}, room=user_room(user_id))
     except _DocumentStopRequested:
         pass
     except Exception as exc:
         failed = True
+        fatal_message = str(exc)
+        logger.error(f"Document upload stopped: {exc}")
         socketio.emit("documents_log", {"message": f"FATAL ERROR: {exc}", "level": "ERROR"}, room=user_room(user_id))
     finally:
         if failed or stop_event.is_set():
@@ -4304,6 +4312,8 @@ def _run_document_automation(user_id, beacon_settings, files_root, relative_path
             for item in progress_rows.values():
                 if item.get("status") == "running":
                     item["status"] = "failed" if failed else "skipped"
+                    if failed and fatal_message:
+                        item["message"] = fatal_message
             _update_document_snapshot(user_id, progress=progress_rows)
         _update_document_snapshot(
             user_id,
@@ -4311,7 +4321,7 @@ def _run_document_automation(user_id, beacon_settings, files_root, relative_path
             done=True,
             stopped=stop_event.is_set(),
             failed=failed,
-            results=[{"transmittal": item.get("transmittal"), "status": item.get("status")} for item in results],
+            results=[{"transmittal": item.get("transmittal"), "status": item.get("status"), "message": item.get("message", "")} for item in results],
             message="Document upload stopped." if stop_event.is_set() else "Document upload finished with errors." if failed else "Document upload complete.",
         )
         _record_automation_run(user_id, "Document Upload", run_started_at, _automation_outcome(results, stop_event.is_set(), failed), len(results))
@@ -4343,9 +4353,8 @@ def documents_start():
     # Check Beacon before accepting the upload job. A filename already
     # attached to the claim blocks only that same file, regardless of type.
     try:
-        normalize_document_filename = lambda value: Path(str(value).replace("\\", "/")).name.replace("_", " ").strip().casefold()
         upload_names = {
-            normalize_document_filename(upload.filename)
+            documents_api.normalize_document_filename(upload.filename)
             for upload in uploads
             if upload and upload.filename
         }
@@ -4374,12 +4383,8 @@ def documents_start():
                     # Beacon returns the stored filename under different keys
                     # across versions. Only block when the selected batch
                     # contains that same filename; other documents may coexist.
-                    stored_name = next((
-                        document.get(key) for key in (
-                            "fileName", "filename", "documentName", "documentFileName", "originalFileName"
-                        ) if document.get(key)
-                    ), None)
-                    if stored_name and normalize_document_filename(stored_name) in upload_names:
+                    stored_name = documents_api.stored_document_name(document)
+                    if stored_name and documents_api.normalize_document_filename(stored_name) in upload_names:
                         blocking_documents.append(Path(str(stored_name).replace("\\", "/")).name)
                 if blocking_documents:
                     existing_documents.append({

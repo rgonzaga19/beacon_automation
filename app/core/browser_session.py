@@ -28,6 +28,11 @@ _auth_failures = {}
 _http_sessions = {}
 _http_sessions_lock = RLock()
 
+# Beacon's token endpoint intermittently returns 5xx responses. Retrying a
+# password-token request is safe because it only issues credentials.
+TOKEN_RETRY_DELAYS = (1, 3)
+TRANSIENT_TOKEN_STATUSES = {429, 500, 502, 503, 504}
+
 
 def http_request(method, url, **kwargs):
     """Keep routing cookies per account/login, with domain-scoped cookie handling.
@@ -120,18 +125,42 @@ def login_via_api(username, password, server=None):
                 )
         except requests.RequestException:
             logger.warning("Beacon landing page unavailable; continuing with token login.")
-        response = http_request("POST",
-            _get_beacon_url(server).rstrip("/") + "/token",
-            data={
-                "grant_type": "password",
-                "username": username,
-                "password": password,
-            },
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-            timeout=15,
-        )
-        response.raise_for_status()
-        return response.json()
+        for attempt in range(len(TOKEN_RETRY_DELAYS) + 1):
+            try:
+                response = http_request("POST",
+                    _get_beacon_url(server).rstrip("/") + "/token",
+                    data={
+                        "grant_type": "password",
+                        "username": username,
+                        "password": password,
+                    },
+                    headers={"Content-Type": "application/x-www-form-urlencoded"},
+                    timeout=15,
+                )
+            except requests.RequestException as exc:
+                if attempt >= len(TOKEN_RETRY_DELAYS):
+                    raise
+                delay = TOKEN_RETRY_DELAYS[attempt]
+                logger.warning(
+                    f"Beacon token request failed ({exc}); retrying in {delay}s."
+                )
+                time.sleep(delay)
+                continue
+
+            if (
+                response.status_code in TRANSIENT_TOKEN_STATUSES
+                and attempt < len(TOKEN_RETRY_DELAYS)
+            ):
+                delay = TOKEN_RETRY_DELAYS[attempt]
+                logger.warning(
+                    f"Beacon token endpoint returned HTTP {response.status_code}; "
+                    f"retrying in {delay}s."
+                )
+                time.sleep(delay)
+                continue
+
+            response.raise_for_status()
+            return response.json()
 
 
 def get_current_user_information(server=None):
@@ -236,6 +265,17 @@ def invalidate_auth_token(cache_key=None):
                             break
 
 
+def _auth_failure_cooldown(exc):
+    """Cache credential failures longer than transient network/5xx failures."""
+    response = getattr(exc, "response", None)
+    status_code = getattr(response, "status_code", None)
+    if status_code in (400, 401, 403):
+        return 300
+    if status_code == 429:
+        return 60
+    return 15
+
+
 def _ensure_auth_token(username=None, password=None):
     """Return a valid cached token or obtain a fresh one from Beacon."""
     context_key = _context_key()
@@ -263,7 +303,7 @@ def _ensure_auth_token(username=None, password=None):
         )
     except Exception as exc:
         _auth_failures[context_key] = {
-            "retry_after": time.time() + 300,
+            "retry_after": time.time() + _auth_failure_cooldown(exc),
             "error": str(exc),
         }
         raise
