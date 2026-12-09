@@ -114,8 +114,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 #status.error { color: var(--error); }
 #summary { color: var(--text-sec); font-size: 10.5px; }
 
-/* ---------- analysis warning ---------- */
-.banner { margin-top: 14px; padding: 10px 12px; color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); border: 1px solid var(--warning); border-radius: 7px; font-size: 11.5px; }
 .empty { padding: 25px; color: var(--text-sec); text-align: center; }
 .privacy-note { margin: 12px 0 0; color: var(--text-sec); font-size: 10.5px; }
 

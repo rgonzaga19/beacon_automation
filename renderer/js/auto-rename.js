@@ -714,7 +714,6 @@ function invalidate() {
   if (state.preview) {
     state.preview = null;
     state.rowFor = new Map();
-    $("orderBanner").hidden = true;
     $("summary").textContent = "Arrangement changed — run Analyze and preview again.";
   }
   refreshGroupReviews();
@@ -785,10 +784,6 @@ previewBtn.addEventListener("click", async () => {
       const f = sameLength && !reordered ? fileById(flat[i].id) : state.files.find((x) => x.name === row.old);
       if (f) state.rowFor.set(f.id, row);
     });
-    const banner = $("orderBanner");
-    banner.hidden = !reordered;
-    if (reordered) banner.textContent = "The server processed the PDFs in a different order than arranged. Verify the document order and group statuses before downloading.";
-
     refreshGroupReviews();
     updateSummary();
     updateDownloadState();
@@ -812,7 +807,6 @@ function clearAll() {
   frame.removeAttribute("src");
   delete frame.dataset.id;
   updateFileHint();
-  $("orderBanner").hidden = true;
   $("summary").textContent = "Analyze to see proposed filenames and review each group.";
   renderBoard();
   updateDownloadState();
