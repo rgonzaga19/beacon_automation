@@ -410,14 +410,45 @@ lookupForm.addEventListener("submit", async (event) => {
   }
 });
 
-async function editorRequest(path, options = {}) {
+async function editorRequest(path, options = {}, isBatchRequest = false) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+  if (isBatchRequest) headers["X-Edit-Claims-Batch"] = "true";
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers,
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Beacon request failed.");
   return result;
+}
+
+async function recordEditClaimsBatchHistory(workflow, startedAt, itemCount, failedCount, wasStopped) {
+  const status = failedCount > 0
+    ? (itemCount > 0 ? "partial" : "failed")
+    : wasStopped ? "stopped" : "completed";
+  const durationSeconds = Math.min(
+    86400,
+    Math.max(0, Math.round((performance.now() - startedAt) / 1000)),
+  );
+  try {
+    await editorRequest("/api/dashboard/edit-claims/batch-history", {
+      method: "POST",
+      body: JSON.stringify({
+        workflow,
+        status,
+        item_count: itemCount,
+        duration_seconds: durationSeconds,
+      }),
+    });
+  } catch (error) {
+    setTransmitAllStatus(
+      `${transmitAllStatus.textContent} Operation history could not be saved: ${error.message}`,
+      true,
+    );
+  }
 }
 
 function setEditorMessage(section, message, error = false) {
@@ -770,7 +801,7 @@ function getSelectedClaimIdsForTransmittal(transmittalId) {
     .filter(Boolean);
 }
 
-async function transmitTransmittal(button) {
+async function transmitTransmittal(button, isBatchRequest = false) {
   const transmittalId = button.dataset.transmittalId;
   const row = button.closest("tr[data-claim-row]");
   const claimIds = getSelectedClaimIdsForTransmittal(transmittalId);
@@ -781,7 +812,7 @@ async function transmitTransmittal(button) {
     const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/transmit`, {
       method: "POST",
       body: JSON.stringify({ claim_ids: claimIds }),
-    });
+    }, isBatchRequest);
     const details = [result.e_ticket_number && `eTicket ${result.e_ticket_number}`, result.control_number && `TCN ${result.control_number}`].filter(Boolean).join(" | ");
     claimsBody.querySelectorAll("tr[data-claim-row]").forEach((affectedRow) => {
       if (affectedRow.dataset.transmittalId !== String(transmittalId)) return;
@@ -1247,6 +1278,7 @@ async function runDeleteClaims() {
 
   const button = document.getElementById("deleteClaimsButton");
   const unlockToolbar = lockClaimsToolbar(button);
+  const batchStartedAt = performance.now();
   let deleted = 0;
   let failed = 0;
   let deletedTransmittals = 0;
@@ -1273,7 +1305,7 @@ async function runDeleteClaims() {
       try {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}`, {
           method: "DELETE",
-        });
+        }, true);
         row.remove();
         deleted += 1;
       } catch (error) {
@@ -1296,7 +1328,7 @@ async function runDeleteClaims() {
       try {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}`, {
           method: "DELETE",
-        });
+        }, true);
         deletedTransmittals += 1;
       } catch (error) {
         keptTransmittals += 1;
@@ -1335,7 +1367,15 @@ async function runDeleteClaims() {
     );
   } finally {
     setToolbarLoading(button, false);
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Delete Draft Claims",
+      batchStartedAt,
+      deleted,
+      failed + keptTransmittals,
+      wasStopped,
+    );
   }
 }
 
@@ -1410,6 +1450,7 @@ async function runGenerateCf4All() {
 
   const button = document.getElementById("generateCf4AllButton");
   const unlockToolbar = lockClaimsToolbar(button);
+  const batchStartedAt = performance.now();
   let generated = 0;
   let failed = 0;
   button.disabled = true;
@@ -1427,7 +1468,7 @@ async function runGenerateCf4All() {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/cf4-generate`, {
           method: "POST",
           body: JSON.stringify({}),
-        });
+        }, true);
         setBeaconMessage(row, "CF4 generated in Beacon.");
         generated += 1;
       } catch (error) {
@@ -1445,7 +1486,15 @@ async function runGenerateCf4All() {
     document.getElementById("removeSoaAllButton").disabled = false;
     document.getElementById("removeGeneratedSoaAllButton").disabled = false;
     transmitAllButton.disabled = false;
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Generate CF4",
+      batchStartedAt,
+      generated,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1458,6 +1507,7 @@ async function runGenerateSoaAll() {
 
   const button = document.getElementById("generateSoaAllButton");
   const unlockToolbar = lockClaimsToolbar(button);
+  const batchStartedAt = performance.now();
   let generated = 0;
   let failed = 0;
   button.disabled = true;
@@ -1475,7 +1525,7 @@ async function runGenerateSoaAll() {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/soa/generate`, {
           method: "POST",
           body: JSON.stringify({}),
-        });
+        }, true);
         setBeaconMessage(row, "SOA generated in Beacon.");
         generated += 1;
       } catch (error) {
@@ -1493,7 +1543,15 @@ async function runGenerateSoaAll() {
     document.getElementById("removeSoaAllButton").disabled = false;
     document.getElementById("removeGeneratedSoaAllButton").disabled = false;
     transmitAllButton.disabled = false;
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Generate SOA",
+      batchStartedAt,
+      generated,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1604,6 +1662,7 @@ async function runRemoveGeneratedSoaAll() {
     document.getElementById("generateCf4AllButton"),
     document.getElementById("removeSoaAllButton"),
   ];
+  const batchStartedAt = performance.now();
   let removed = 0;
   let failed = 0;
   button.disabled = true;
@@ -1618,7 +1677,7 @@ async function runRemoveGeneratedSoaAll() {
       try {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/soa/generated`, {
           method: "DELETE",
-        });
+        }, true);
         setBeaconMessage(row, `Generated eSOA document${result.document_count === 1 ? "" : "s"} removed (${result.document_count || 0}).`);
         removed += 1;
       } catch (error) {
@@ -1634,7 +1693,15 @@ async function runRemoveGeneratedSoaAll() {
     setToolbarLoading(button, false);
     button.disabled = false;
     otherControls.forEach((control) => { control.disabled = false; });
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Remove Generated SOA",
+      batchStartedAt,
+      removed,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1654,6 +1721,7 @@ async function runRemoveGeneratedCf4All() {
     document.getElementById("removeGeneratedSoaAllButton"),
     document.getElementById("removeSoaAllButton"),
   ];
+  const batchStartedAt = performance.now();
   let removed = 0;
   let failed = 0;
   button.disabled = true;
@@ -1668,7 +1736,7 @@ async function runRemoveGeneratedCf4All() {
       try {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/cf4/generated`, {
           method: "DELETE",
-        });
+        }, true);
         setBeaconMessage(row, `Generated CF4 document${result.document_count === 1 ? "" : "s"} removed (${result.document_count || 0}).`);
         removed += 1;
       } catch (error) {
@@ -1684,7 +1752,15 @@ async function runRemoveGeneratedCf4All() {
     setToolbarLoading(button, false);
     button.disabled = false;
     otherControls.forEach((control) => { control.disabled = false; });
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Remove Generated CF4",
+      batchStartedAt,
+      removed,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1698,6 +1774,7 @@ async function runRemoveSoaAll() {
   const button = document.getElementById("removeSoaAllButton");
   const unlockToolbar = lockClaimsToolbar(button);
   const cf4Button = document.getElementById("generateCf4AllButton");
+  const batchStartedAt = performance.now();
   let removed = 0;
   let failed = 0;
   button.disabled = true;
@@ -1714,7 +1791,7 @@ async function runRemoveSoaAll() {
       try {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/soa`, {
           method: "DELETE",
-        });
+        }, true);
         setBeaconMessage(row, `SOA data removed (${result.med_count || 0} MED, ${result.xlso_count || 0} XLSO rows).`);
         removed += 1;
       } catch (error) {
@@ -1732,7 +1809,15 @@ async function runRemoveSoaAll() {
     cf4Button.disabled = false;
     document.getElementById("removeGeneratedSoaAllButton").disabled = false;
     transmitAllButton.disabled = false;
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Remove SOA Charges",
+      batchStartedAt,
+      removed,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1762,6 +1847,7 @@ async function runChangeArAll() {
     return;
   }
 
+  const batchStartedAt = performance.now();
   const controls = [
     button,
     transmitAllButton,
@@ -1783,7 +1869,7 @@ async function runChangeArAll() {
         await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/receivable`, {
           method: "POST",
           body: JSON.stringify({ ...saved, date_mode: "last_treatment" }),
-        });
+        }, true);
         setBeaconMessage(row, "Account Receivable and CF2 PDF Date Signed updated.");
         updated += 1;
       } catch (error) {
@@ -1799,7 +1885,15 @@ async function runChangeArAll() {
     setToolbarLoading(button, false);
     button.disabled = false;
     controls.slice(1).forEach((control) => { control.disabled = false; });
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Update Account Receivable",
+      batchStartedAt,
+      updated,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1842,6 +1936,7 @@ async function runTransmitAll() {
   }
 
   const entries = Array.from(groups.entries());
+  const batchStartedAt = performance.now();
   const unlockToolbar = lockClaimsToolbar(transmitAllButton);
   transmitAllButton.disabled = true;
   document.getElementById("generateCf4AllButton").disabled = true;
@@ -1860,7 +1955,7 @@ async function runTransmitAll() {
       setTransmitAllStatus(`Transmitting ${index + 1} of ${entries.length}: ${transmittalNumber}...`);
       if (!button || button.disabled || button.dataset.state !== "ready") continue;
       try {
-        await transmitTransmittal(button);
+        await transmitTransmittal(button, true);
         transmitted += 1;
         rowTotal += groupRows.length;
         claimsBody.querySelectorAll("tr[data-claim-row]").forEach((row) => {
@@ -1883,7 +1978,15 @@ async function runTransmitAll() {
     document.getElementById("generateCf4AllButton").disabled = false;
     document.getElementById("removeSoaAllButton").disabled = false;
     document.getElementById("removeGeneratedSoaAllButton").disabled = false;
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Auto Transmit",
+      batchStartedAt,
+      rowTotal,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1895,8 +1998,10 @@ async function runResubmitAll() {
   }
 
   const entries = Array.from(groups.entries());
+  const batchStartedAt = performance.now();
   const unlockToolbar = lockClaimsToolbar(resubmitAllButton);
   let resubmitted = 0;
+  let resubmittedClaims = 0;
   let failed = 0;
   setToolbarLoading(resubmitAllButton, true);
   try {
@@ -1908,7 +2013,7 @@ async function runResubmitAll() {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/resubmit`, {
           method: "POST",
           body: JSON.stringify({ claim_ids: selectedRows.map((row) => row.dataset.claimId).filter(Boolean) }),
-        });
+        }, true);
         const details = [result.e_ticket_number && `eTicket ${result.e_ticket_number}`, result.control_number && `TCN ${result.control_number}`].filter(Boolean).join(" | ");
         const affectedRows = Array.from(claimsBody.querySelectorAll("tr[data-claim-row]"))
           .filter((row) => row.dataset.transmittalId === transmittalId);
@@ -1923,6 +2028,7 @@ async function runResubmitAll() {
           setBeaconMessage(row, `Resubmitted successfully.${details ? ` ${details}` : ""}`);
         });
         resubmitted += 1;
+        resubmittedClaims += selectedRows.length;
       } catch (error) {
         failed += 1;
         selectedRows.forEach((row) => setBeaconMessage(row, `Resubmit failed: ${error.message}`, true));
@@ -1931,8 +2037,16 @@ async function runResubmitAll() {
     setTransmitAllStatus(`${resubmitted} failed transmittal${resubmitted === 1 ? "" : "s"} resubmitted; ${failed} failed.${batchStopRequested ? " Batch stopped by request." : ""}`, failed > 0);
   } finally {
     setToolbarLoading(resubmitAllButton, false);
+    const wasStopped = batchStopRequested;
     unlockToolbar();
     updateSelectionControls();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Resubmit",
+      batchStartedAt,
+      resubmittedClaims,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1945,6 +2059,7 @@ async function runFinalizeAll() {
   let finalized = 0;
   let skipped = 0;
   let failed = 0;
+  const batchStartedAt = performance.now();
   const unlockToolbar = lockClaimsToolbar(finalizeAllButton);
   const controls = [
     finalizeAllButton,
@@ -1966,7 +2081,7 @@ async function runFinalizeAll() {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/finalize`, {
           method: "POST",
           body: JSON.stringify({}),
-        });
+        }, true);
         if (result.skipped) {
           setBeaconMessage(row, "Already finalized; no changes made.");
           skipped += 1;
@@ -1984,7 +2099,15 @@ async function runFinalizeAll() {
   } finally {
     setToolbarLoading(finalizeAllButton, false);
     controls.forEach((control) => { control.disabled = false; });
+    const wasStopped = batchStopRequested;
     unlockToolbar();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Auto Finalize",
+      batchStartedAt,
+      finalized,
+      failed,
+      wasStopped,
+    );
   }
 }
 
@@ -1995,6 +2118,7 @@ async function runValidateAll() {
     return;
   }
   const unlockToolbar = lockClaimsToolbar(validateAllButton);
+  const batchStartedAt = performance.now();
   let revalidated = 0;
   let failed = 0;
   setToolbarLoading(validateAllButton, true);
@@ -2006,7 +2130,7 @@ async function runValidateAll() {
         const result = await editorRequest(`/api/beacon/finalize-claims/${row.dataset.transmittalId}/${row.dataset.claimId}/validate`, {
           method: "POST",
           body: JSON.stringify({}),
-        });
+        }, true);
         const trackingNumber = result.tracking_number ? ` (${result.tracking_number})` : "";
         setBeaconMessage(row, `Eligibility revalidated${trackingNumber}.`);
         revalidated += 1;
@@ -2018,8 +2142,16 @@ async function runValidateAll() {
     setTransmitAllStatus(`${revalidated} claim${revalidated === 1 ? "" : "s"} revalidated; ${failed} failed.${failed ? " Check Beacon Message for details." : ""}${batchStopRequested ? " Batch stopped by request." : ""}`, failed > 0);
   } finally {
     setToolbarLoading(validateAllButton, false);
+    const wasStopped = batchStopRequested;
     unlockToolbar();
     updateSelectionControls();
+    await recordEditClaimsBatchHistory(
+      "Edit Claims - Revalidate Eligibility",
+      batchStartedAt,
+      revalidated,
+      failed,
+      wasStopped,
+    );
   }
 }
 

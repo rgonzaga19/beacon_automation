@@ -470,6 +470,11 @@ def track_dashboard_operation(workflow, skip_paths=()):
         def wrapper(*args, **kwargs):
             if request.path in skip_paths:
                 return handler(*args, **kwargs)
+            if (
+                request.headers.get("X-Edit-Claims-Batch") == "true"
+                and workflow in {"Edit Claims", "SOA Generation - Edit Claims"}
+            ):
+                return handler(*args, **kwargs)
             user = current_user()
             if not user:
                 return handler(*args, **kwargs)
@@ -1072,6 +1077,51 @@ def dashboard_runs():
     })
 
 
+_EDIT_CLAIMS_BATCH_WORKFLOWS = {
+    "Edit Claims - Auto Transmit",
+    "Edit Claims - Resubmit",
+    "Edit Claims - Auto Finalize",
+    "Edit Claims - Revalidate Eligibility",
+    "Edit Claims - Generate CF4",
+    "Edit Claims - Generate SOA",
+    "Edit Claims - Remove SOA Charges",
+    "Edit Claims - Remove Generated SOA",
+    "Edit Claims - Remove Generated CF4",
+    "Edit Claims - Update Account Receivable",
+    "Edit Claims - Delete Draft Claims",
+}
+
+
+@app.route("/api/dashboard/edit-claims/batch-history", methods=["POST"])
+@login_required
+def record_edit_claims_batch_history():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Batch history details must be an object."}), 400
+
+    workflow = data.get("workflow")
+    status = data.get("status")
+    item_count = data.get("item_count")
+    duration_seconds = data.get("duration_seconds")
+    if not isinstance(workflow, str) or workflow not in _EDIT_CLAIMS_BATCH_WORKFLOWS:
+        return jsonify({"error": "Invalid Edit Claims batch operation."}), 400
+    if not isinstance(status, str) or status not in {"completed", "partial", "failed", "stopped"}:
+        return jsonify({"error": "Invalid Edit Claims batch status."}), 400
+    if not isinstance(item_count, int) or isinstance(item_count, bool) or not 0 <= item_count <= 100000:
+        return jsonify({"error": "Invalid Edit Claims batch item count."}), 400
+    if (
+        not isinstance(duration_seconds, int)
+        or isinstance(duration_seconds, bool)
+        or not 0 <= duration_seconds <= 86400
+    ):
+        return jsonify({"error": "Invalid Edit Claims batch duration."}), 400
+
+    user = current_user()
+    started_at = utc_now() - timedelta(seconds=duration_seconds)
+    _record_automation_run(user.id, workflow, started_at, status, item_count)
+    return jsonify({"recorded": True})
+
+
 def admin_required(handler):
     @wraps(handler)
     def wrapper(*args, **kwargs):
@@ -1350,6 +1400,11 @@ def soa_excel_download_template():
 @app.route("/api/auto-rename/run", methods=["POST"])
 @login_required
 def auto_rename_process():
+    is_run_request = request.path.endswith("/run")
+    run_user = current_user() if is_run_request else None
+    run_started_at = utc_now()
+    run_status = "failed"
+    run_item_count = 0
     try:
         uploads = request.files.getlist("pdfs")
         try:
@@ -1362,17 +1417,29 @@ def auto_rename_process():
         if request.path.endswith("/preview"):
             return jsonify({"rows": rows, "pdf_count": len(pdfs), "group_count": group_count})
         archive, renamed = build_renamed_archive(pdfs, rows)
-        return send_file(
+        response = send_file(
             archive,
             mimetype="application/zip",
             as_attachment=True,
             download_name="Renamed_PDFs.zip",
         )
+        run_status = "completed"
+        run_item_count = renamed
+        return response
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception:
         logger.exception("PDF auto rename failed")
         return jsonify({"error": "Unable to process the PDFs and group names."}), 500
+    finally:
+        if run_user:
+            _record_automation_run(
+                run_user.id,
+                "Auto Rename",
+                run_started_at,
+                run_status,
+                run_item_count,
+            )
 
 
 @app.route("/api/auto-rename/template", methods=["GET"])
@@ -3744,7 +3811,7 @@ def cf2_download_template():
 # button's command=, and reporting back over the "cf2_done" socket event
 # instead of log_box.after(...).
 # ---------------------------------------------------------------------------
-def _run_cf2_automation(user_id, beacon_settings, state, stop_event):
+def _run_cf2_automation(user_id, beacon_settings, state, stop_event, history_workflow="CF2"):
     run_started_at = utc_now()
     automation = None
     stopped = False
@@ -3870,7 +3937,13 @@ def _run_cf2_automation(user_id, beacon_settings, state, stop_event):
             failed=failed,
             message="Automation stopped." if stopped else "Automation finished with errors." if failed else "Automation complete.",
         )
-        _record_automation_run(user_id, "CF2", run_started_at, _automation_outcome(results, stopped, failed), len(results))
+        _record_automation_run(
+            user_id,
+            history_workflow,
+            run_started_at,
+            _automation_outcome(results, stopped, failed),
+            len(results),
+        )
         _cf2_runs.pop(user_id, None)
         emit_to_current_room("cf2_done", {"results": results, "stopped": stopped})
         _emit_room.reset(room_token)
@@ -3948,7 +4021,13 @@ def cf2_start():
     _cf2_runs[user.id] = {"stop_event": stop_event}
     threading.Thread(
         target=_run_cf2_automation,
-        args=(user.id, beacon_settings, state, stop_event),
+        args=(
+            user.id,
+            beacon_settings,
+            state,
+            stop_event,
+            "Manual Encode - CF2" if manual_records_supplied else "CF2",
+        ),
         daemon=True,
     ).start()
     return jsonify({"started": True})
@@ -4021,6 +4100,7 @@ def _run_soa_automation(
     stop_event,
     run_id,
     soa_paths_by_transmittal=None,
+    history_workflow="SOA Upload",
 ):
     run_started_at = utc_now()
     soa_automation = None
@@ -4072,7 +4152,13 @@ def _run_soa_automation(
             failed=failed,
             message="SOA upload stopped." if stopped else "SOA upload finished with errors." if failed else "SOA upload complete.",
         )
-        _record_automation_run(user_id, "SOA Upload", run_started_at, _automation_outcome(results, stopped, failed), len(results))
+        _record_automation_run(
+            user_id,
+            history_workflow,
+            run_started_at,
+            _automation_outcome(results, stopped, failed),
+            len(results),
+        )
         shutil.rmtree(soa_folder, ignore_errors=True)
         _soa_runs.pop(user_id, None)
         emit_to_current_room("soa_done", {"results": results, "stopped": stopped})
@@ -4669,6 +4755,7 @@ def manual_encode_soa_start():
             stop_event,
             run_id,
             soa_paths_by_transmittal,
+            "Manual Encode - SOA",
         ),
         daemon=True,
     ).start()
@@ -4820,7 +4907,7 @@ def _run_cf4_transmittal_automation(user_id, beacon_settings, transmittals, auto
             ],
             message="CF4 transmittal automation stopped." if stopped else "CF4 transmittal automation finished with errors." if failed else "CF4 transmittal automation complete.",
         )
-        _record_automation_run(user_id, "CF4 Transmittal Automation", run_started_at, _automation_outcome(results, stopped, failed), len(results))
+        _record_automation_run(user_id, "CF4", run_started_at, _automation_outcome(results, stopped, failed), len(results))
         _cf4_transmittal_runs.pop(user_id, None)
         emit_to_current_room("beacon_done", {"results": results, "stopped": stopped})
         _emit_room.reset(room_token)
