@@ -6,11 +6,9 @@ const stopBtn = document.getElementById("stopBtn");
 const statusNode = document.getElementById("status");
 const errorNode = document.getElementById("error");
 const billingSettingsStatus = document.getElementById("billingSettingsStatus");
-const billingContactFields = {
-  name: document.getElementById("arName"),
-  designation: document.getElementById("arDesignation"),
-  number: document.getElementById("arNumber"),
-};
+const accountReceivableBtn = document.getElementById("accountReceivableBtn");
+const accountReceivableSummary = document.getElementById("arSummary");
+const modalRoot = document.getElementById("modalRoot");
 const resultsBody = document.getElementById("resultsBody");
 const copyTransmittalsStatus = document.getElementById("copyTransmittalsStatus");
 const logNode = document.getElementById("log");
@@ -30,18 +28,6 @@ let runStatusReady = Promise.resolve();
 let savedBillingContact = null;
 let savedBillingContactReady = Promise.resolve();
 let billingContactRequestId = 0;
-const editedBillingContactFields = new Set();
-Object.entries(billingContactFields).forEach(([key, input]) => {
-  input.addEventListener("input", () => editedBillingContactFields.add(key));
-  input.addEventListener("change", () => editedBillingContactFields.add(key));
-});
-
-function applySavedBillingContact() {
-  if (!savedBillingContact) return;
-  Object.entries(billingContactFields).forEach(([key, input]) => {
-    if (!editedBillingContactFields.has(key)) input.value = savedBillingContact[key];
-  });
-}
 function refreshSavedBillingContact(announce = false) {
   const requestId = ++billingContactRequestId;
   savedBillingContactReady = (async () => {
@@ -56,10 +42,10 @@ function refreshSavedBillingContact(announce = false) {
         designation: String(saved.designation || ""),
         number: String(saved.number || ""),
       };
-      applySavedBillingContact();
+      accountReceivableSummary.textContent = savedBillingContact.name || "No details saved for this session.";
       billingSettingsStatus.classList.remove("error");
       if (announce) {
-        billingSettingsStatus.textContent = "Saved CF2 billing contact refreshed. Fields edited for this run were preserved.";
+        billingSettingsStatus.textContent = "Account receivable details refreshed from saved settings.";
         billingSettingsStatus.hidden = false;
       } else {
         billingSettingsStatus.textContent = "";
@@ -68,7 +54,8 @@ function refreshSavedBillingContact(announce = false) {
     } catch (error) {
       if (requestId !== billingContactRequestId) return;
       console.error("Could not load saved CF2 billing contact details.", error);
-      billingSettingsStatus.textContent = "Could not load saved CF2 billing contact details. You can enter them manually.";
+      if (!savedBillingContact) accountReceivableSummary.textContent = "Saved details unavailable.";
+      billingSettingsStatus.textContent = "Could not load saved details. Enter and save them using Edit.";
       billingSettingsStatus.classList.add("error");
       billingSettingsStatus.hidden = false;
     }
@@ -81,6 +68,65 @@ const accountReceivableChannel = typeof BroadcastChannel === "function"
   : null;
 accountReceivableChannel?.addEventListener("message", (event) => {
   if (event.data?.type === "updated") refreshSavedBillingContact(true);
+});
+
+function closeAccountReceivableModal() {
+  modalRoot.innerHTML = "";
+  accountReceivableBtn.focus();
+}
+
+accountReceivableBtn.addEventListener("click", async () => {
+  await savedBillingContactReady;
+  const saved = savedBillingContact || { name: "", designation: "", number: "" };
+  modalRoot.innerHTML = `
+    <div class="modal-overlay ar-modal">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="arModalTitle">
+        <h3 class="ar-modal-title" id="arModalTitle"><span class="icon-flat"><i data-lucide="landmark" data-icon-size="16" aria-hidden="true"></i></span>Account Receivable</h3>
+        <div class="ar-modal-fields">
+          <div class="field"><label for="arName"><span class="icon-flat"><i data-lucide="user-round" data-icon-size="14" aria-hidden="true"></i></span>Name</label><input id="arName" type="text" autocomplete="name" value="${escapeHtml(saved.name)}"></div>
+          <div class="field"><label for="arDesignation"><span class="icon-flat"><i data-lucide="briefcase" data-icon-size="14" aria-hidden="true"></i></span>Designation</label><input id="arDesignation" type="text" value="${escapeHtml(saved.designation)}"></div>
+          <div class="field"><label for="arNumber"><span class="icon-flat"><i data-lucide="phone" data-icon-size="14" aria-hidden="true"></i></span>Number</label><input id="arNumber" type="text" inputmode="tel" value="${escapeHtml(saved.number)}"></div>
+        </div>
+        <div class="modal-actions ar-modal-actions">
+          <button class="cyber-btn" id="arCancelBtn" type="button"><span class="icon-flat"><i data-lucide="x" data-icon-size="14" aria-hidden="true"></i></span>Cancel</button>
+          <button class="solid-btn" id="arSaveBtn" type="button"><span class="icon-flat"><i data-lucide="save" data-icon-size="14" aria-hidden="true"></i></span>Save</button>
+        </div>
+      </div>
+    </div>`;
+  window.BeabotsIcons?.hydrate(modalRoot);
+  const overlay = modalRoot.querySelector(".ar-modal");
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closeAccountReceivableModal();
+  });
+  document.getElementById("arCancelBtn").addEventListener("click", closeAccountReceivableModal);
+  const nameInput = document.getElementById("arName");
+  nameInput.focus();
+  document.getElementById("arSaveBtn").addEventListener("click", async (event) => {
+    const saveButton = event.currentTarget;
+    saveButton.disabled = true;
+    const values = {
+      name: nameInput.value.trim(),
+      designation: document.getElementById("arDesignation").value.trim(),
+      number: document.getElementById("arNumber").value.trim(),
+    };
+    try {
+      const result = await fetchJSON("/api/cf2/account-receivable", {
+        method: "POST",
+        body: JSON.stringify(values),
+      });
+      if (result.error) throw new Error(result.error);
+      savedBillingContact = values;
+      accountReceivableSummary.textContent = values.name || "No details saved for this session.";
+      billingSettingsStatus.textContent = "";
+      billingSettingsStatus.classList.remove("error");
+      billingSettingsStatus.hidden = true;
+      accountReceivableChannel?.postMessage({ type: "updated" });
+      closeAccountReceivableModal();
+    } catch (error) {
+      saveButton.disabled = false;
+      showModal("Save Failed", `Unable to save account receivable details.\n\n${error.message}`);
+    }
+  });
 });
 refreshSavedBillingContact();
 
@@ -286,7 +332,9 @@ function openFileMatchingGuide() {
 
 fileMatchingGuideBtn?.addEventListener("click", openFileMatchingGuide);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && document.querySelector("#modalRoot .guide-modal")) closeFileMatchingGuide();
+  if (event.key !== "Escape") return;
+  if (document.querySelector("#modalRoot .ar-modal")) closeAccountReceivableModal();
+  else if (document.querySelector("#modalRoot .guide-modal")) closeFileMatchingGuide();
 });
 
 function completedSuccessfully(item) {
@@ -438,6 +486,7 @@ function setActive(value) {
   active = value;
   startBtn.disabled = value;
   clearFieldsBtn.disabled = value;
+  accountReceivableBtn.disabled = value;
   stopBtn.classList.toggle("visible", value);
   statusNode.textContent = value ? "Running one patient at a time…" : statusNode.textContent;
   runProgress.hidden = !value && !lastProgress;
@@ -550,8 +599,6 @@ clearFieldsBtn.addEventListener("click", () => {
     console.error("Could not clear saved Run All history.", error);
   });
   form.reset();
-  editedBillingContactFields.clear();
-  savedBillingContactReady.then(applySavedBillingContact);
   monthSelect.value = monthNames[new Date().getMonth()];
   yearSelect.value = String(new Date().getFullYear());
   updateFileMeta(
@@ -626,6 +673,10 @@ form.addEventListener("submit", async (event) => {
     textContent: "Waiting for workflow activity…",
   }));
   const payload = new FormData(form);
+  const billingContact = savedBillingContact || { name: "", designation: "", number: "" };
+  payload.set("account_receivable_name", billingContact.name);
+  payload.set("account_receivable_designation", billingContact.designation);
+  payload.set("account_receivable_number", billingContact.number);
   try {
     setActive(true);
     statusNode.textContent = "Validating workbook and SOA filenames…";

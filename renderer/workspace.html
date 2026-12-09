@@ -59,8 +59,10 @@
       <div class="workspace-main">
         <header class="workspace-header">
           <button class="workspace-mobile-toggle" id="workspaceMobileToggle" type="button" aria-label="Open workspace menu" aria-controls="workspaceSidebar" aria-expanded="false"><i class="workspace-header-icon workspace-mobile-icon" data-lucide="menu" data-icon-size="16" aria-hidden="true"></i></button>
-          <div class="workspace-beacon-status" id="workspaceBeaconStatus" role="img" aria-label="Checking Beacon connection" title="Checking Beacon connection">
-            <svg class="workspace-heartbeat heartbeat-disconnected" id="workspaceBeaconHeartbeat" viewBox="0 0 100 24" aria-hidden="true"><path d="M2 13h96"></path><path class="heartbeat-flat-base" d="M2 13h96"></path><path class="heartbeat-flat-trace" d="M2 13h96"></path></svg>
+          <div class="workspace-location-tracker" role="group" aria-label="Current page">
+            <span class="workspace-location-root">Workspace</span>
+            <i class="workspace-location-separator" data-lucide="chevron-right" data-icon-size="12" aria-hidden="true"></i>
+            <span class="workspace-location-page" id="workspaceLocationPage" aria-live="polite">Dashboard</span>
           </div>
           <form class="workspace-search" id="workspaceSearchForm" role="search">
             <i class="workspace-header-icon" data-lucide="search" data-icon-size="16" aria-hidden="true"></i>

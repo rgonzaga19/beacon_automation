@@ -1201,7 +1201,7 @@ window.addEventListener("message", (event) => {
   }
   if (event.data?.type === "settings-beacon-updated") {
     refreshClaimAnalytics();
-    heartbeatController?.pollConnectionStatus();
+    beaconStatusController?.pollConnectionStatus();
     return;
   }
 });
@@ -1238,11 +1238,10 @@ document.getElementById("btnSettings").addEventListener("click", () => {
   openWorkspace("settings");
 });
 // ---------------------------------------------------------------------------
-// Heartbeat Controller - monitors Beacon connection and automation activity
+// Beacon status controller - monitors connection and automation activity
 // ---------------------------------------------------------------------------
-class HeartbeatController {
+class BeaconStatusController {
   constructor() {
-    this.heartbeatEl = document.querySelector(".workspace-heartbeat");
     this.pollInterval = null;
     this.pollIntervalMs = 15000; // 15 seconds
     this.slowThresholdMs = 5000; // 5 seconds = slow
@@ -1255,7 +1254,7 @@ class HeartbeatController {
 
   init() {
     this.connectSocket();
-    this.updateHeartbeat();
+    this.updateStatus();
     this.startPolling();
   }
 
@@ -1307,7 +1306,7 @@ class HeartbeatController {
   setAutomationActive(key, active) {
     if (active) this.activeAutomations.add(key);
     else this.activeAutomations.delete(key);
-    this.updateHeartbeat();
+    this.updateStatus();
   }
 
   async pollConnectionStatus() {
@@ -1317,7 +1316,7 @@ class HeartbeatController {
     const slowTimer = setTimeout(() => {
       if (this.lastConnectionState?.connected) {
         this.lastConnectionState = { ...this.lastConnectionState, slow: true };
-        this.updateHeartbeat();
+        this.updateStatus();
       }
     }, this.slowThresholdMs);
     try {
@@ -1327,10 +1326,10 @@ class HeartbeatController {
       const slow = responseTime > this.slowThresholdMs;
       updateBeaconDataAccount(settings);
       this.lastConnectionState = { connected, slow, responseTime };
-      this.updateHeartbeat();
+      this.updateStatus();
     } catch (error) {
       this.lastConnectionState = { connected: false, slow: false, responseTime: null };
-      this.updateHeartbeat();
+      this.updateStatus();
     } finally {
       clearTimeout(slowTimer);
       this.isPolling = false;
@@ -1362,7 +1361,7 @@ class HeartbeatController {
     });
   }
 
-  updateHeartbeat() {
+  updateStatus() {
     const { connected = false, slow = false } = this.lastConnectionState || {};
     const automationActive = this.activeAutomations.size > 0;
     const chip = document.getElementById("beaconChip");
@@ -1376,44 +1375,6 @@ class HeartbeatController {
         connected: automationActive ? "Beacon connected · automation running" : "Beacon connected",
       })[state];
     }
-    if (window.parent !== window) {
-      window.parent.postMessage({
-        type: "beacon-heartbeat-update",
-        connected,
-        slow,
-        active: automationActive,
-        checking: !this.lastConnectionState,
-      }, window.location.origin);
-    }
-    if (!this.heartbeatEl) return;
-
-    // Remove all state classes
-    this.heartbeatEl.classList.remove(
-      "heartbeat-connected",
-      "heartbeat-active",
-      "heartbeat-slow",
-      "heartbeat-disconnected"
-    );
-
-    const path = this.heartbeatEl.querySelector("path");
-    if (path) {
-      path.setAttribute(
-        "d",
-        connected
-          ? "M2 13h23l7-1 5-7 8 15 8-12 5 5h10l4-1h26"
-          : "M2 13h96"
-      );
-    }
-
-    if (!connected) {
-      this.heartbeatEl.classList.add("heartbeat-disconnected");
-    } else if (automationActive) {
-      this.heartbeatEl.classList.add("heartbeat-active");
-    } else if (slow) {
-      this.heartbeatEl.classList.add("heartbeat-slow");
-    } else {
-      this.heartbeatEl.classList.add("heartbeat-connected");
-    }
   }
 
   destroy() {
@@ -1425,18 +1386,18 @@ class HeartbeatController {
   }
 }
 
-// Initialize heartbeat controller after DOM is ready
-let heartbeatController = null;
+// Initialize Beacon status monitoring after DOM is ready
+let beaconStatusController = null;
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => {
-    heartbeatController = new HeartbeatController();
+    beaconStatusController = new BeaconStatusController();
   });
 } else {
-  heartbeatController = new HeartbeatController();
+  beaconStatusController = new BeaconStatusController();
 }
 window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin || event.source !== window.parent || event.data?.type !== "beacon-status-refresh") return;
-  heartbeatController?.pollConnectionStatus();
+  beaconStatusController?.pollConnectionStatus();
 });
 
 // ---------------------------------------------------------------------------

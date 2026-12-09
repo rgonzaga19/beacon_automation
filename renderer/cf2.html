@@ -141,7 +141,7 @@
   .section-label span { font-size: 11px; }
 
   /* ---------- Setup card ---------- */
-  .setup-card { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 14px; background:var(--bg-card); }
+  .setup-card { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 14px; }
 
   /* Segmented toggle: solid fill = selected */
   .mode-toggle {
@@ -213,8 +213,8 @@
     padding: 2px 0; color: var(--accent); background: transparent; border: 0;
     font: 600 12px var(--font-ui); text-align: left; cursor: pointer;
   }
-  .template-link-new { position:relative; padding-right:28px; }
-  .template-link-new .draft-title-new-badge { top:-7px; right:-8px; }
+  .template-link-badged { position:relative; padding-right:28px; }
+  .template-link-badged .draft-title-new-badge { top:-7px; right:-8px; }
   .template-link:hover { color: var(--text-pri); text-decoration: underline; text-underline-offset: 3px; }
 
   /* ---------- Drop zone: the primary element before upload ---------- */
@@ -510,7 +510,6 @@
               <button class="cyber-btn ar-edit-btn" id="accountReceivableBtn" type="button"><span class="icon-flat"><i data-lucide="pencil" data-icon-size="14" aria-hidden="true"></i></span> Edit</button>
             </div>
           </div>
-
           <div class="mode-toggle" role="group" aria-label="Draft workflow">
             <button class="mode-btn active" type="button" data-mode-toggle="new_draft" aria-pressed="true"><span class="mode-num">01</span>New Draft</button>
             <button class="mode-btn" type="button" data-mode-toggle="existing_draft" aria-pressed="false"><span class="mode-num">02</span>Existing Draft</button>
@@ -530,7 +529,7 @@
               <li class="col-row"><span class="col-letter">B</span><div><span class="col-name">Member PIN</span><span class="col-note">A new Beacon draft will be created for each patient.</span></div></li>
             </ul>
             <p class="col-note">Optional columns: F Admission Time, G Discharge Time, H PX Contact. Either time can be left blank.</p>
-            <button class="template-link template-link-new" id="downloadTemplateLinkNew" type="button" data-mode="new_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span><span>Download new draft template</span><span class="draft-title-new-badge" aria-hidden="true">NEW</span></button>
+            <button class="template-link template-link-badged" id="downloadTemplateLinkNew" type="button" data-mode="new_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span><span>Download new draft template</span><span class="draft-title-new-badge" aria-hidden="true">NEW</span></button>
             <button class="dropzone draft-upload-btn" id="uploadBtnNew" type="button" data-mode="new_draft">
               <span class="dz-icon icon-flat"><svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
               <span class="dz-text"><span class="dz-title"><span class="dz-idle">Drop new draft workbook here</span><span class="dz-loaded">Replace workbook</span></span><span class="dz-sub dz-idle">or click to browse · .xlsx, .xls, .xlsm</span></span>
@@ -555,7 +554,7 @@
               <li class="col-row"><span class="col-letter">A</span><div><span class="col-name">Transmittal No.</span><span class="col-note">The automation locates and updates the matching draft. It does not create a new one.</span></div></li>
             </ul>
             <p class="col-note">Optional columns: F Admission Time, G Discharge Time, H PX Contact. Either time can be left blank.</p>
-            <button class="template-link" id="downloadTemplateLinkExisting" type="button" data-mode="existing_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span>Download existing draft template</button>
+            <button class="template-link template-link-badged" id="downloadTemplateLinkExisting" type="button" data-mode="existing_draft"><span class="icon-flat"><svg viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M4 19h16"/></svg></span>Download existing draft template<span class="draft-title-new-badge" aria-hidden="true">NEW</span></button>
             <button class="dropzone draft-upload-btn" id="uploadBtnExisting" type="button" data-mode="existing_draft">
               <span class="dz-icon icon-flat"><svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
               <span class="dz-text"><span class="dz-title"><span class="dz-idle">Drop existing draft workbook here</span><span class="dz-loaded">Replace workbook</span></span><span class="dz-sub dz-idle">or click to browse · .xlsx, .xls, .xlsm</span></span>

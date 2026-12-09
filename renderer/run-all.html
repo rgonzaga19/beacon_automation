@@ -73,18 +73,17 @@
   .field input, .field select { display: block; width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; color: var(--text-pri); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; font-size: 13px; }
   .field input:focus-visible, .field select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .period-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .billing-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .fold-body .billing-settings-status { margin: 0 0 10px; }
+  .billing-summary { display: grid; gap: 3px; }
+  .billing-summary-label { color: var(--text-sec); font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+  .billing-summary-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; }
+  .billing-summary-value { min-width: 0; overflow: hidden; color: var(--accent); font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .billing-edit-btn { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 3px 4px; color: var(--accent); background: transparent; border: 0; font: 600 11.5px var(--font-ui); cursor: pointer; }
+  .billing-edit-btn:hover { color: var(--text-pri); }
+  .billing-edit-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .billing-edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .billing-edit-btn svg { width: 14px; height: 14px; }
+  .billing-settings-status { margin: 0; color: var(--text-sec); font-size: 11px; }
   .billing-settings-status.error { color: var(--error); }
-
-  details.fold { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); }
-  details.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; color: var(--text-pri); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
-  details.fold > summary::-webkit-details-marker { display: none; }
-  details.fold > summary::after { content: "+"; color: var(--text-sec); font-size: 16px; line-height: 1; }
-  details.fold[open] > summary::after { content: "−"; }
-  details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  details.fold .fold-body { padding: 0 12px 12px; }
-  .fold-body p { margin: 0 0 10px; color: var(--text-sec); font-size: 11.5px; }
 
   /* ---------- File matching guide (button + modal) ---------- */
   .guide-link {
@@ -96,6 +95,15 @@
   .guide-link:hover { color: var(--text-pri); background: transparent; border-color: transparent; }
   .guide-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .guide-modal .modal-box { max-width: 780px; max-height: 80vh; overflow-y: auto; padding: var(--gap-3) 26px; box-shadow: none; }
+  .ar-modal .modal-box { width: min(440px, calc(100vw - 32px)); }
+  .ar-modal-title { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 18px; text-align: center; }
+  .ar-modal-title .icon-flat,.ar-modal .field label .icon-flat { color: var(--accent); }
+  .ar-modal-fields { display: grid; gap: 12px; }
+  .ar-modal .field label { display: flex; align-items: center; gap: 8px; }
+  .ar-modal .field label .icon-flat { width: 14px; height: 14px; }
+  .ar-modal .field label .icon-flat svg { width: 14px; height: 14px; }
+  .ar-modal-actions { gap: 10px; margin-top: 18px; }
+  .ar-modal-actions button { display: inline-flex; min-width: 86px; min-height: 38px; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; }
   .guide-modal h2 {
     font-family: var(--font-ui); text-align: left; color: var(--text-pri);
     font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
@@ -300,14 +308,17 @@
       <section class="panel setup-card">
         <div class="step-head"><span class="step-badge">2</span><div class="step-copy"><h2>Claim period</h2><p>Month and year used to interpret treatment dates.</p></div></div>
         <div class="period-grid">
-          <div class="field"><label for="claimMonth">Claim month</label><select id="claimMonth" name="claim_month"></select></div>
           <div class="field"><label for="claimYear">Claim year</label><select id="claimYear" name="claim_year"></select></div>
+          <div class="field"><label for="claimMonth">Claim month</label><select id="claimMonth" name="claim_month"></select></div>
         </div>
-        <details class="fold" id="billingFold"><summary>ACCOUNT RECIEVABLE</summary><div class="fold-body"><p>Prefilled with your saved CF2 account receivable details. Edit them for this run if needed.</p><p class="billing-settings-status" id="billingSettingsStatus" aria-live="polite" hidden></p><div class="billing-grid">
-          <div class="field"><label for="arName">AR NAME</label><input id="arName" name="account_receivable_name" autocomplete="name"></div>
-          <div class="field"><label for="arDesignation">Designation</label><input id="arDesignation" name="account_receivable_designation" placeholder="e.g. AR STAFF"></div>
-          <div class="field"><label for="arNumber">Contact number</label><input id="arNumber" name="account_receivable_number" inputmode="tel" placeholder="e.g. 09XXXXXXXXX"></div>
-        </div></div></details>
+        <div class="billing-summary" aria-label="Account receivable details">
+          <span class="billing-summary-label">Account receivable</span>
+          <div class="billing-summary-row">
+            <span class="billing-summary-value" id="arSummary">Loading saved details...</span>
+            <button class="billing-edit-btn" id="accountReceivableBtn" type="button" aria-haspopup="dialog" aria-controls="modalRoot"><span class="icon-flat"><i data-lucide="pencil" data-icon-size="14" aria-hidden="true"></i></span>Edit</button>
+          </div>
+          <p class="billing-settings-status" id="billingSettingsStatus" aria-live="polite" hidden></p>
+        </div>
       </section>
 
       <section class="panel setup-card" aria-label="Preflight">

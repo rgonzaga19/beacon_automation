@@ -42,6 +42,7 @@ const navLinks = [...sidebar.querySelectorAll("[data-workspace]")];
 const groupTriggers = [...sidebar.querySelectorAll("[data-nav-group]")];
 const mobileToggle = document.getElementById("workspaceMobileToggle");
 const backdrop = document.getElementById("workspaceBackdrop");
+const workspaceLocationPage = document.getElementById("workspaceLocationPage");
 const notificationTrigger = document.getElementById("workspaceNotificationTrigger");
 const notificationMenu = document.getElementById("workspaceNotificationMenu");
 const themeToggle = document.getElementById("workspaceThemeToggle");
@@ -152,7 +153,12 @@ function activateWorkspace(requestedKey, { soaTab = "individual", aboutSection =
     item.classList.toggle("active", frameKey === key);
   });
   setActiveNavigation(key, soaTab, aboutSection || "about");
-  document.getElementById("workspacePageTitle").textContent = workspaceLabels[key] || "Workspace";
+  const pageLabel = workspaceLabels[key] || "Workspace";
+  document.getElementById("workspacePageTitle").textContent = pageLabel;
+  workspaceLocationPage.textContent = key === "soaExcel" && soaTab === "batch"
+    ? "Batch Generate"
+    : pageLabel;
+  workspaceLocationPage.title = workspaceLocationPage.textContent;
 
   const frameHasSource = Boolean(frame.getAttribute("src"));
   if (!frameHasSource) {
@@ -306,28 +312,7 @@ window.addEventListener("blur", () => {
 });
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || !event.data) return;
-  if (event.source === frames.dashboard.contentWindow && event.data.type === "beacon-heartbeat-update") {
-    const status = document.getElementById("workspaceBeaconStatus");
-    const heartbeat = document.getElementById("workspaceBeaconHeartbeat");
-    const state = event.data.checking
-      ? "checking"
-      : !event.data.connected
-        ? "disconnected"
-        : event.data.active
-          ? "active"
-          : event.data.slow ? "slow" : "connected";
-    const stateClass = state === "checking" ? "heartbeat-slow" : `heartbeat-${state}`;
-    status.classList.remove("heartbeat-connected", "heartbeat-active", "heartbeat-slow", "heartbeat-disconnected");
-    heartbeat.classList.remove("heartbeat-connected", "heartbeat-active", "heartbeat-slow", "heartbeat-disconnected");
-    status.classList.add(stateClass);
-    heartbeat.classList.add(stateClass);
-    const path = heartbeat.querySelector("path");
-    if (path) path.setAttribute("d", event.data.connected ? "M2 13h23l7-1 5-7 8 15 8-12 5 5h10l4-1h26" : "M2 13h96");
-    const labels = { checking: "Checking", disconnected: "Offline", active: "Active", slow: "Slow", connected: "Connected" };
-    const description = `Beacon ${labels[state].toLocaleLowerCase()}`;
-    status.setAttribute("aria-label", description);
-    status.title = description;
-  } else if (event.source === frames.settings.contentWindow && event.data.type === "settings-beacon-updated") {
+  if (event.source === frames.settings.contentWindow && event.data.type === "settings-beacon-updated") {
     frames.dashboard.contentWindow?.postMessage({ type: "beacon-status-refresh" }, location.origin);
   } else if (event.source === frames.settings.contentWindow
       && event.data.type === "settings-profile-updated"
