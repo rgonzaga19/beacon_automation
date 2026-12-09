@@ -89,7 +89,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .gc-fields input { width: 100%; min-height: 32px; padding: 5px 9px; color: var(--text-pri); font-size: 11px; background: var(--bg-panel); }
 .file-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; min-height: 28px; }
 .file-list.drop-end { box-shadow: 0 2px 0 0 var(--accent); }
-.file-row { position: relative; display: grid; grid-template-columns: 14px 46px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 7px; cursor: grab; }
+.file-row { position: relative; display: grid; grid-template-columns: 14px 42px minmax(0, 1fr) 24px 24px; align-items: center; gap: 4px; padding: 4px 6px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 7px; cursor: grab; }
 .file-row:hover { border-color: var(--text-sec); }
 .file-row.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .file-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

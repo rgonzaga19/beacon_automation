@@ -109,6 +109,11 @@ function undo() {
 }
 undoBtn.addEventListener("click", undo);
 
+function clearUndoHistory() {
+  state.undo = [];
+  undoBtn.disabled = true;
+}
+
 /* ---------- document order chips ---------- */
 function currentOrder() {
   return [...orderList.querySelectorAll(".order-item input")].map((input) => input.value.trim());
@@ -155,6 +160,12 @@ try {
 (savedOrder || ["CSF", "CF4", "PBEF", "AF"]).forEach((t) => addDocumentType(t));
 
 /* ---------- files & groups ---------- */
+function updateFileHint() {
+  $("pdfHint").textContent = state.files.length
+    ? `${state.files.length} PDF file(s) in the list. Sorted naturally by filename; add more any time.`
+    : "Files are sorted naturally by filename.";
+}
+
 function loadFiles(fileList) {
   const incoming = [...fileList];
   const seenNames = new Set(state.files.map((file) => file.name.toLowerCase()));
@@ -173,11 +184,8 @@ function loadFiles(fileList) {
   state.files = [...state.files, ...additions]
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
   state.selectedId = previousSelectedId;
-  state.undo = [];
-  undoBtn.disabled = true;
-  $("pdfHint").textContent = state.files.length
-    ? `${state.files.length} PDF file(s) in the list. Sorted naturally by filename; add more any time.`
-    : "Files are sorted naturally by filename.";
+  clearUndoHistory();
+  updateFileHint();
   rebuildGroups(state.files.map((file) => file.id));
   invalidate();
   renderBoard();
@@ -297,6 +305,77 @@ function reorderFile(id, targetIndex) {
   renderBoard();
 }
 
+function duplicateFile(id) {
+  const source = fileById(id);
+  if (!source) return;
+  const fileIds = arranged().map(({ id: fileId }) => fileId);
+  const sourceIndex = fileIds.indexOf(id);
+  if (sourceIndex < 0) return;
+
+  const usedNames = new Set(state.files.map((file) => file.name.toLowerCase()));
+  const extensionIndex = source.name.lastIndexOf(".");
+  const stem = extensionIndex > 0 ? source.name.slice(0, extensionIndex) : source.name;
+  const extension = extensionIndex > 0 ? source.name.slice(extensionIndex) : "";
+  let copyNumber = 1;
+  let copyName = "";
+  do {
+    copyName = `${stem} (copy ${copyNumber})${extension}`;
+    copyNumber += 1;
+  } while (usedNames.has(copyName.toLowerCase()));
+
+  const copy = new File([source.file], copyName, {
+    type: source.file.type || "application/pdf",
+    lastModified: source.file.lastModified,
+  });
+  const copyEntry = { id: nextId(), file: copy, name: copyName, url: URL.createObjectURL(copy) };
+  state.files.push(copyEntry);
+  let insertIndex = sourceIndex + 1;
+  const copyPrefix = `${stem} (copy `.toLowerCase();
+  for (let index = sourceIndex + 1; index < fileIds.length; index += 1) {
+    const candidate = fileById(fileIds[index]).name.toLowerCase();
+    if (candidate.startsWith(copyPrefix) && candidate.endsWith(extension.toLowerCase())) insertIndex = index + 1;
+  }
+  fileIds.splice(insertIndex, 0, copyEntry.id);
+  state.selectedId = copyEntry.id;
+  clearUndoHistory();
+  updateFileHint();
+  rebuildGroups(fileIds);
+  invalidate();
+  renderBoard();
+  setStatus(`Duplicated as ${copyName}.`);
+}
+
+function removeFile(id) {
+  const removed = fileById(id);
+  if (!removed) return;
+  const fileIds = arranged().map(({ id: fileId }) => fileId);
+  const removedIndex = fileIds.indexOf(id);
+  if (removedIndex < 0) return;
+
+  const { group } = locate(id);
+  if (group && group.fileIds[0] === id && group.fileIds.length > 1) {
+    state.groupDetails.set(group.fileIds[1], { name: group.name, folder: group.folder });
+  }
+  fileIds.splice(removedIndex, 1);
+  state.files = state.files.filter((file) => file.id !== id);
+  state.groupDetails.delete(id);
+  URL.revokeObjectURL(removed.url);
+  updateFileHint();
+  if (state.selectedId === id) {
+    state.selectedId = fileIds[Math.min(removedIndex, fileIds.length - 1)] ?? null;
+  }
+
+  clearUndoHistory();
+  rebuildGroups(fileIds);
+  if (state.selectedId == null) {
+    frame.removeAttribute("src");
+    delete frame.dataset.id;
+  }
+  invalidate();
+  renderBoard();
+  setStatus(`Removed ${removed.name}.`);
+}
+
 pdfFiles.addEventListener("change", () => { handleFileSelection(pdfFiles.files); });
 const dropzone = $("dropzone");
 ["dragenter", "dragover"].forEach((evt) => dropzone.addEventListener(evt, (e) => {
@@ -395,8 +474,10 @@ function fileRow(id, gi, pos) {
   name.type = "button";
   name.title = `Preview ${f.name}`;
   name.addEventListener("click", () => selectFile(id));
+  const duplicate = iconBtn(`Duplicate ${f.name}`, "copy", () => duplicateFile(id));
+  const remove = iconBtn(`Remove ${f.name}`, "trash-2", () => removeFile(id));
 
-  li.append(grip, badge, name);
+  li.append(grip, badge, name, duplicate, remove);
   return li;
 }
 
@@ -730,7 +811,7 @@ function clearAll() {
   undoBtn.disabled = true;
   frame.removeAttribute("src");
   delete frame.dataset.id;
-  $("pdfHint").textContent = "Files are sorted naturally by filename.";
+  updateFileHint();
   $("orderBanner").hidden = true;
   $("summary").textContent = "Analyze to see proposed filenames and review each group.";
   renderBoard();
