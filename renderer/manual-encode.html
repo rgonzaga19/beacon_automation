@@ -473,6 +473,49 @@
       .empty-cards,.empty-dates { display:none; }
       .empty-art { width:100px; }
     }
+
+    @media (max-width:900px) {
+      .manual-setup { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); }
+      .manual-setup > .setup-panel:first-child { grid-column:1; grid-row:1; }
+      .manual-setup > .setup-panel:nth-child(2) { grid-column:1 / -1; grid-row:2; }
+      .manual-setup > .readiness-summary { grid-column:2; grid-row:1; }
+    }
+
+    @media (max-width:620px) {
+      .manual-page { height:100vh; height:100dvh; }
+      .manual-main { gap:8px; padding:8px 12px 12px; }
+      .manual-page-header { align-items:flex-start; flex-wrap:wrap; gap:8px; }
+      .manual-page-title { min-width:0; flex:1 1 100%; gap:10px; }
+      .manual-page-title > div { min-width:0; }
+      .manual-page-title h1 { font-size:17px; line-height:1.2; }
+      .manual-page-sub { display:none; }
+      .manual-header-actions { width:100%; justify-content:space-between; gap:8px; }
+      .manual-setup { grid-template-columns:minmax(0,1fr); gap:8px; }
+      .manual-setup > .setup-panel:first-child,
+      .manual-setup > .setup-panel:nth-child(2),
+      .manual-setup > .readiness-summary { grid-column:1; grid-row:auto; }
+      .manual-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .manual-card { padding:10px; }
+      .setup-panel { min-width:0; padding:10px; }
+      .manual-actions { flex-wrap:wrap; gap:8px; }
+      .manual-actions button { min-width:0; flex:1 1 auto; justify-content:center; }
+      .manual-status { margin-top:8px; font-size:11px; overflow-wrap:anywhere; }
+      .rows-head { align-items:center; gap:8px; }
+      .rows-legend { font-size:11px; line-height:1.45; }
+      .rows-table-wrap { min-height:180px; margin-top:8px; overflow:auto; -webkit-overflow-scrolling:touch; }
+      .rows-table { min-width:1120px; }
+      .manual-action-shell { padding:4px 10px max(4px,env(safe-area-inset-bottom)); }
+      .manual-action-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; padding:7px; }
+      #startAutomation { grid-column:1 / -1; width:100%; min-width:0; flex:none; }
+      .manual-log-drawer { grid-column:1; width:100%; min-width:0; flex:none; }
+      #copyTransmittals { grid-column:2; width:auto; min-width:0; flex:none; padding:8px 10px; white-space:nowrap; }
+      .manual-action-sep { display:none; }
+      .manual-clear-btn { grid-column:2; justify-self:end; min-height:30px; padding:6px 9px; }
+      .manual-log-pop { height:min(68dvh,620px); max-height:calc(100dvh - 120px); }
+      .manual-dialog { max-height:calc(100dvh - 20px); }
+      .manual-dialog form { max-height:calc(100dvh - 22px); padding:12px; }
+      .soa-claim-option { grid-template-columns:1fr 1fr; gap:7px; }
+    }
   </style>
 </head>
 <body>
@@ -537,7 +580,7 @@
           <h2 class="section-title" id="rowsTitle"><span class="icon-flat"><i data-lucide="list-checks" data-icon-size="16" aria-hidden="true"></i></span>Patient rows</h2>
           <span class="rows-count" id="rowCount"><span id="rowCountValue">0 patients</span></span>
         </div>
-        <p class="rows-legend"><b>*</b> Required: PIN, patient, nephrologist, accreditation and treatment dates. Dates accept formats such as <b> DEC 7,9,11 </b>,or just a number <b>7,9,11</b>. Configure each row's SOA before starting the automation.</p>
+        <p class="rows-legend"><b>*</b> Required: PIN, patient, nephrologist, accreditation and treatment dates. Dates accept formats such as <b> DEC 7,9,11 </b>,or just a number <b>7,9,11</b>. Paste times as HH:MM or h:mm AM/PM. Configure each row's SOA before starting the automation.</p>
 
         <div class="rows-empty" id="rowsEmpty">
           <div class="empty-hero">

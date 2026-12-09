@@ -1,3 +1,5 @@
+window.BeabotsIcons?.hydrate(document);
+
 if (window.parent && window.parent !== window) {
   document.body.classList.add("embedded-page");
 }
@@ -8,11 +10,10 @@ const agreementAcknowledge = document.getElementById("agreementAcknowledge");
 const agreementDecline = document.getElementById("agreementDecline");
 const agreementStatus = document.getElementById("agreementStatus");
 const agreementSections = agreementDialog?.querySelector(".agreement-sections");
-const agreementChoice = document.getElementById("agreementChoice");
 const agreementChoices = document.querySelectorAll('input[name="agreementDecision"]');
 let agreementRequired = false;
 let agreementSaving = false;
-let agreementAtBottom = false;
+let agreementReadToEnd = false;
 
 function notifyAgreementOpenState(isOpen) {
   if (window.parent !== window) {
@@ -23,19 +24,20 @@ function notifyAgreementOpenState(isOpen) {
 function updateAgreementDecision() {
   const decision = document.querySelector('input[name="agreementDecision"]:checked')?.value;
   const agreed = decision === "agree";
-  agreementAcknowledge.disabled = !agreed || agreementSaving;
+  agreementAcknowledge.disabled = !agreed || !agreementReadToEnd || agreementSaving;
   agreementDecline.hidden = !agreementRequired || decision !== "disagree";
   agreementDecline.disabled = agreementSaving;
 }
 
 function updateAgreementScrollState() {
   if (!agreementSections) return;
-  agreementAtBottom = agreementSections.scrollTop + agreementSections.clientHeight >= agreementSections.scrollHeight - 2;
-  agreementChoice.hidden = !agreementAtBottom;
-  if (!agreementAtBottom) {
+  const reachedBottom =
+    agreementSections.scrollTop + agreementSections.clientHeight >= agreementSections.scrollHeight - 2;
+  if (reachedBottom) agreementReadToEnd = true;
+  if (!agreementReadToEnd) {
     agreementChoices.forEach((choice) => { choice.checked = false; });
-    updateAgreementDecision();
   }
+  updateAgreementDecision();
 }
 
 function openAgreement({ required = false } = {}) {
@@ -44,9 +46,8 @@ function openAgreement({ required = false } = {}) {
   agreementDialog.classList.toggle("agreement-required", required);
   agreementStatus.textContent = "";
   agreementChoices.forEach((choice) => { choice.checked = false; });
-  agreementChoice.hidden = true;
   agreementDecline.hidden = true;
-  agreementAtBottom = false;
+  agreementReadToEnd = false;
   agreementAcknowledge.disabled = true;
   agreementClose.disabled = required;
   if (agreementSections) agreementSections.scrollTop = 0;
@@ -111,7 +112,7 @@ agreementAcknowledge?.addEventListener("click", async () => {
     const result = await response.json();
     const email = pendingEmail || result.user?.email;
     if (result.authenticated && email) {
-      localStorage.setItem(`beabots-agreement-ack:${encodeURIComponent(email)}`, "v2");
+      localStorage.setItem(`beabots-agreement-ack:${encodeURIComponent(email)}`, "v3");
       sessionStorage.removeItem("beabots-agreement-pending");
     } else if (agreementRequired) {
       throw new Error("Sign in to acknowledge this notice.");

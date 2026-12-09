@@ -71,7 +71,11 @@ from app.domain.claim_analytics import (
     parse_billing_month,
     validate_billing_weeks,
 )
-from app.domain.time_parser import parse_time_range, format_beacon_time
+from app.domain.time_parser import (
+    format_beacon_time,
+    parse_optional_time,
+    parse_time_range,
+)
 from app.domain.cf2_mapper import build_cf2_data
 from app.automation.cf2 import CF2Automation
 from app.automation.draft_title import (
@@ -112,10 +116,17 @@ _claim_analytics_progress_lock = threading.Lock()
 _claim_analytics_jobs = {}
 _claim_analytics_jobs_lock = threading.Lock()
 app.config.from_object(AppConfig)
-app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("BEABOTS_MAX_UPLOAD_MB", "100")) * 1024 * 1024
+_MAX_UPLOAD_BYTES = int(os.environ.get("BEABOTS_MAX_UPLOAD_MB", "100")) * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = None
 db.init_app(app)
 CORS(app)
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+
+
+@app.before_request
+def apply_request_size_limit():
+    if request.endpoint != "auto_rename_process":
+        request.max_content_length = _MAX_UPLOAD_BYTES
 
 
 def _rate_limit_client_ip():
@@ -3397,15 +3408,9 @@ def _analyze_workbook(workbook, claim_year, claim_month=None, mode="new_draft"):
             f"Missing required column(s): {', '.join(missing_headers)}. "
             "Download the template for this workflow and keep its headers unchanged."
         )
-    time_column = next(
-        (
-            cell.column
-            for cell in sheet[1]
-            if str(cell.value or "").strip().casefold()
-            in ("time", "time (optional)")
-        ),
-        None,
-    )
+    admission_time_column = find_header("admission time (optional)", "admission time")
+    discharge_time_column = find_header("discharge time (optional)", "discharge time")
+    time_column = find_header("time (optional)", "time")
     px_contact_column = next(
         (
             cell.column
@@ -3460,12 +3465,35 @@ def _analyze_workbook(workbook, claim_year, claim_month=None, mode="new_draft"):
             raise ValueError(
                 f"Row {row}: Draft Title must be {MAX_TITLE_LENGTH} characters or fewer."
             )
-        time_range = sheet.cell(row=row, column=time_column).value if time_column else None
         px_contact = sheet.cell(row=row, column=px_contact_column).value if px_contact_column else None
-        try:
-            admission_time, discharge_time = parse_time_range(time_range)
-        except ValueError as ex:
-            raise ValueError(f"Row {row}: {ex}") from ex
+        if admission_time_column or discharge_time_column:
+            admission_time_value = (
+                sheet.cell(row=row, column=admission_time_column).value
+                if admission_time_column
+                else None
+            )
+            discharge_time_value = (
+                sheet.cell(row=row, column=discharge_time_column).value
+                if discharge_time_column
+                else None
+            )
+            time_range_raw = ""
+            try:
+                admission_time = parse_optional_time(
+                    admission_time_value, "admission time"
+                )
+                discharge_time = parse_optional_time(
+                    discharge_time_value, "discharge time"
+                )
+            except ValueError as ex:
+                raise ValueError(f"Row {row}: {ex}") from ex
+        else:
+            time_range = sheet.cell(row=row, column=time_column).value if time_column else None
+            time_range_raw = str(time_range).strip() if time_range is not None else ""
+            try:
+                admission_time, discharge_time = parse_time_range(time_range)
+            except ValueError as ex:
+                raise ValueError(f"Row {row}: {ex}") from ex
 
         try:
             parsed_treatment_dates = parse_dates(
@@ -3488,7 +3516,7 @@ def _analyze_workbook(workbook, claim_year, claim_month=None, mode="new_draft"):
             doctor=str(doctor),
             accreditation_no=str(accreditation),
             treatment_dates_raw=str(treatment_dates),
-            time_range_raw=str(time_range).strip() if time_range is not None else "",
+            time_range_raw=time_range_raw,
             member_pin=identifier_str if mode == "new_draft" else "",
             draft_title=draft_title,
             px_contact_no=str(px_contact).strip() if px_contact is not None else "",

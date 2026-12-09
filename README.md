@@ -28,7 +28,7 @@ The Flask/Socket.IO process owns active automation jobs and progress state. Run 
 - `SECRET_KEY` signs web sessions.
 - `FIELD_ENCRYPTION_KEY` encrypts saved Beacon passwords.
 - `BEABOTS_UPLOAD_DIR` selects temporary upload storage.
-- `BEABOTS_MAX_UPLOAD_MB` sets the upload limit (default `100`).
+- `BEABOTS_MAX_UPLOAD_MB` sets the request-size limit for routes other than PDF Auto Rename (default `100` MB). Auto Rename has no application-level request-size cap; browser, server memory, and hosting infrastructure can still constrain large batches.
 
 Web sessions expire after 15 minutes without user activity. Normal background requests do not extend the session.
 

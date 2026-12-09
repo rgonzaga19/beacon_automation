@@ -6,7 +6,7 @@
   <title>PDF Auto Rename</title>
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/auto-rename.css?v=icon-toolbar-20261206">
+  <link rel="stylesheet" href="css/auto-rename.css?v=auto-status-header-20261209">
 </head>
 <body>
   <header class="rename-header">
@@ -29,13 +29,13 @@
           <div class="file-panel">
             <div class="section-heading">
               <span class="step">01</span>
-              <div><h2>Choose files</h2><p>Select PDFs or ZIP or RAR archives to organize.</p></div>
+              <div><h2>Choose files</h2><p>Select PDFs or ZIP/RAR archives; new files are added to the existing list.</p></div>
             </div>
             <label class="dropzone" id="dropzone">
               <input id="pdfFiles" type="file" accept=".pdf,.zip,.rar,application/pdf,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple>
               <i data-lucide="upload-cloud" data-icon-size="24" class="drop-icon"></i>
-              <strong>Drop PDFs or ZIP/RAR archives here, or click to browse</strong>
-              <small id="pdfHint">PDFs inside ZIP or RAR archives are extracted in your browser.</small>
+              <strong>Drop PDFs or ZIP/RAR archives here to add them, or click to browse</strong>
+              <small id="pdfHint">PDFs inside ZIP or RAR archives are extracted in your browser. Large batches may use significant memory.</small>
             </label>
           </div>
           <div class="order-panel">
@@ -53,50 +53,32 @@
       <section class="card" id="stepGroups">
         <div class="section-heading">
           <span class="step">03</span>
-          <div><h2>Arrange groups</h2><p>Drag PDFs between groups or use the buttons on each file. Click a filename to preview it on the right.</p></div>
+          <div><h2>Review groups</h2><p>Each group matches the document types above. Drag PDFs to reorder them; group boundaries update automatically.</p></div>
         </div>
         <div class="toolbar">
           <div class="toolbar-main">
-            <div class="tool-group" aria-label="Group controls">
-              <label class="inline"><i data-lucide="layers" data-icon-size="12"></i>Auto-group every <input id="groupSize" type="number" min="1" value="4"> files</label>
-              <button id="autoGroup" class="quiet-btn small-btn" type="button"><i data-lucide="layout-grid" data-icon-size="14"></i>Regroup</button>
-              <button id="addGroup" class="quiet-btn small-btn" type="button"><i data-lucide="folder-plus" data-icon-size="14"></i>Add group</button>
+            <div class="tool-group" aria-label="Group actions">
               <button id="undoBtn" class="quiet-btn small-btn" type="button" disabled><i data-lucide="undo-2" data-icon-size="14"></i>Undo</button>
             </div>
             <button id="pasteGroupNames" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Paste names from clipboard" aria-label="Paste names from clipboard"><i data-lucide="clipboard-paste" data-icon-size="14"></i></button>
             <button id="copyNamesToFolders" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Copy filenames to folder names" aria-label="Copy filenames to folder names"><i data-lucide="copy" data-icon-size="14"></i></button>
           </div>
           <div class="tool-group toolbar-utilities" aria-label="Workspace controls">
-            <button id="toggleViewer" class="quiet-btn small-btn" type="button" aria-controls="viewer" aria-expanded="true"><i data-lucide="eye-off" data-icon-size="14"></i><span id="toggleViewerLabel">Hide document preview</span></button>
+            <button id="toggleViewer" class="quiet-btn small-btn" type="button" aria-controls="viewer" aria-expanded="true"><i data-lucide="eye-off" data-icon-size="14"></i><span id="toggleViewerLabel">Hide Preview</span></button>
             <button id="clearBtn" class="quiet-btn small-btn" type="button"><i data-lucide="trash-2" data-icon-size="14"></i>Clear</button>
           </div>
         </div>
-        <div id="groupBoard" class="board"><p class="empty">Choose PDFs to create groups.</p></div>
+        <div id="orderBanner" class="banner" hidden></div>
+        <div id="groupBoard" class="board"><p class="empty">Choose PDFs to create groups based on your document order.</p></div>
         <div class="actions">
           <button id="previewBtn" class="primary-btn" type="button"><i data-lucide="scan-search" data-icon-size="15"></i>Analyze and preview</button>
-          <span id="status" role="status" aria-live="polite">Choose files to get started.</span>
-        </div>
-      </section>
-
-      <!-- STEP 4 -->
-      <section class="card" id="stepReview">
-        <div class="preview-heading">
-          <div class="section-heading">
-            <span class="step">04</span>
-            <div><h2>Review &amp; confirm</h2><p id="summary">Your proposed filenames will appear here.</p></div>
-          </div>
-          <div class="review-actions">
-            <button id="downloadBtn" class="primary-btn" type="button" disabled><i data-lucide="download" data-icon-size="15"></i>Rename and download ZIP</button>
+          <button id="downloadBtn" class="primary-btn" type="button" disabled><i data-lucide="download" data-icon-size="15"></i>Rename and download ZIP</button>
+          <div class="action-feedback">
+            <span id="status" role="status" aria-live="polite">Choose files to get started.</span>
+            <span id="summary">Analyze to check group status and safe rename count.</span>
           </div>
         </div>
-        <div id="orderBanner" class="banner" hidden></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Original PDF</th><th>Group</th><th>New filename</th><th>Status</th></tr></thead>
-            <tbody id="previewRows"><tr><td colspan="5" class="empty">Run Analyze and preview to see the proposed file names.</td></tr></tbody>
-          </table>
-        </div>
-        <p class="privacy-note">Click any row to open that PDF in the viewer and compare it with its new name. The download contains <strong>RENAMED / group folder / filename</strong>. Your selected originals remain unchanged.</p>
+        <p class="privacy-note">Click any PDF name to preview it. The download contains <strong>RENAMED / group folder / filename</strong>. Your selected originals remain unchanged.</p>
       </section>
     </main>
 
@@ -117,7 +99,7 @@
       </dl>
       <div class="viewer-frame">
         <iframe id="viewerFrame" title="PDF preview" hidden></iframe>
-        <p id="viewerEmpty" class="empty">Click a filename in a group or a row in the review table.</p>
+        <p id="viewerEmpty" class="empty">Click a filename in a group to preview it.</p>
       </div>
       <div class="viewer-foot">
         <small>Tip: use ← → to move through files.</small>
@@ -134,6 +116,6 @@
   <script src="vendor/lucide/lucide.min.js"></script>
   <script src="js/icons.js"></script>
   <script>BeabotsIcons.hydrate();</script>
-  <script src="js/auto-rename.js?v=icon-toolbar-20261206"></script>
+  <script src="js/auto-rename.js?v=auto-status-header-20261209"></script>
 </body>
 </html>

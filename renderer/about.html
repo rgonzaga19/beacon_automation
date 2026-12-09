@@ -136,26 +136,49 @@
   </div>
 
   <dialog class="agreement-dialog" id="agreementDialog" aria-labelledby="agreementTitle" aria-describedby="agreementIntro">
-    <div class="agreement-dialog-header"><div><span class="section-kicker">BEABOTS WORKSPACE</span><h1 id="agreementTitle">Security, privacy, and output agreement.</h1><p id="agreementIntro">Please review these responsibilities before using the workspace.</p></div><button class="agreement-close" id="agreementClose" type="button" aria-label="Close agreement">×</button></div>
+    <header class="agreement-dialog-header">
+      <div class="agreement-heading-copy">
+        <div class="agreement-heading-meta"><span class="section-kicker">BEABOTS WORKSPACE</span><span class="agreement-version">AGREEMENT · V3</span></div>
+        <h1 id="agreementTitle">Work securely. Review every result.</h1>
+        <p id="agreementIntro">A clear guide to protecting information and using automated claim tools responsibly.</p>
+      </div>
+      <button class="agreement-close" id="agreementClose" type="button" aria-label="Close agreement" title="Close agreement"><i class="agreement-button-icon" data-lucide="x" data-icon-size="16" aria-hidden="true"></i></button>
+    </header>
     <div class="agreement-sections" aria-label="Agreement terms">
-      <article class="agreement-card"><span class="section-kicker">01 / RESPONSIBLE ACCESS</span><h2>Security and account use</h2><p>Keep your password and Beacon credentials confidential, use an appropriately secured device, and sign out when finished. Access should be limited to people authorized by your organization. Do not attempt to bypass access controls or use the workspace for another person's information without proper authority.</p><p>Saved Beacon credentials are encrypted before storage. No online service can promise that every system, network, or device is free from security incidents. You remain responsible for following your organization's security procedures and reporting suspected unauthorized access promptly.</p></article>
-      <article class="agreement-card"><span class="section-kicker">02 / PERSONAL INFORMATION</span><h2>Privacy and sensitive data</h2><p>Claim workflows can contain personal and sensitive health information. Upload or enter only information you are authorized to handle and only when needed for your work. Use the information for its intended claims purpose, follow your organization's retention and access rules, and avoid sharing files or account access with unauthorized people.</p><p>Information submitted to Beacon may also be subject to Beacon's systems, terms, and privacy practices. Review the applicable policies of your organization and the services you use. Contact the Beabots administrator through the About page for questions about this workspace's data handling.</p></article>
-      <article class="agreement-card agreement-notice"><span class="section-kicker">03 / HUMAN REVIEW IS REQUIRED</span><h2>Accuracy, judgment, and transmission</h2><p>Beabots output is generated from information supplied by users and automated processing. It may contain omissions, mismatches, formatting problems, or other errors. Results are aids to workflow and are not a substitute for professional judgment, official requirements, or review of source records.</p><p>An authorized, qualified person must independently verify every relevant field, attachment, patient match, date, code, and supporting document against authoritative records and current requirements <strong>before transmission</strong>. After transmission, the responsible person must review the submitted claim and any Beacon confirmations, notices, rejections, or requests for correction, and take any necessary follow-up action.</p><p>Do not transmit a claim solely because Beabots produced or displayed an output. The user and their organization remain responsible for the correctness, completeness, authorization, and submission of all data and documents.</p></article>
-      <article class="agreement-card"><span class="section-kicker">04 / DISCLAIMER</span><h2>Use at your own risk</h2><p>The workspace and its outputs are provided as workflow tools, without a guarantee that they will be uninterrupted, error-free, current, or suitable for a particular claim. To the extent permitted by applicable law, Beabots and its developer disclaim responsibility for losses or consequences arising from incorrect, incomplete, outdated, or misinterpreted user input or output, or from a user's decision to rely on, approve, or transmit a claim without adequate human review.</p><p>You use the tools and decide whether to rely on or submit their output at your own risk. Nothing on this page excludes or limits a right or liability that cannot legally be excluded or limited. If a term here conflicts with applicable law, that term applies only to the extent the law permits.</p></article>
-      <article class="agreement-card"><span class="section-kicker">05 / ACKNOWLEDGMENT</span><h2>Your responsibility</h2><p>By continuing to use Beabots, you confirm that you have read this notice, have authority to use the information you submit, and understand that human review is required both before and after transmission. Stop using the workspace if you cannot meet these responsibilities.</p></article>
-    </div>
-    <div class="agreement-dialog-footer">
-      <fieldset class="agreement-choice" id="agreementChoice" aria-label="Agreement decision" hidden>
-        <legend>Do you agree to these terms?</legend>
-        <label><input type="radio" name="agreementDecision" value="agree"> I agree</label>
-        <label><input type="radio" name="agreementDecision" value="disagree"> I disagree</label>
-      </fieldset>
-      <span id="agreementStatus" role="status" aria-live="polite"></span>
-      <button class="agreement-decline" id="agreementDecline" type="button" hidden>Decline and sign out</button>
-      <button class="agreement-acknowledge" id="agreementAcknowledge" type="button" disabled>Accept and continue</button>
+      <section class="agreement-summary" aria-label="Agreement summary">
+        <span class="agreement-summary-label">IN BRIEF</span>
+        <p>Protect account access, use only information you are authorized to handle, and have a qualified person verify each claim before and after transmission.</p>
+        <small>This summary is for quick orientation; the full terms below apply.</small>
+      </section>
+      <article class="agreement-card"><span class="section-kicker">01 / ACCOUNT SECURITY</span><h2>Protect your access</h2><p>Keep your password and Beacon credentials private, use a secured device, sign out when finished, and report suspected unauthorized access promptly. Use the workspace only with your organization's authority; never bypass access controls or view information without permission. Saved Beacon credentials are encrypted before storage, but no system is risk-free, so continue to follow your organization's security procedures.</p></article>
+      <article class="agreement-card"><span class="section-kicker">02 / SENSITIVE INFORMATION</span><h2>Handle data with care</h2><p>Claim files may contain sensitive health information, so enter or upload only data you are authorized to handle and only for its intended claims purpose. Follow your organization's access and retention rules, and do not share files or account access with unauthorized people. Information sent to Beacon may also be governed by Beacon's own terms and privacy practices; contact your Beabots administrator with questions about this workspace's data handling.</p></article>
+      <article class="agreement-card agreement-notice"><span class="section-kicker">03 / HUMAN REVIEW REQUIRED</span><h2>Check every claim before and after submission</h2><p>Automated results use information supplied by users and may be incomplete, mismatched, outdated, or otherwise incorrect; they are workflow aids, not a substitute for professional judgment, source records, or current official requirements. Before transmission, authorized and qualified staff must verify each relevant field, patient match, date, code, attachment, and supporting document against authoritative records. After transmission, review Beacon confirmations, notices, rejections, and correction requests, and complete needed follow-up; you and your organization remain responsible for accuracy, authorization, and submission.</p></article>
+      <article class="agreement-card"><span class="section-kicker">04 / LIMITS</span><h2>Understand the risks</h2><p>Beabots is a workflow tool and does not guarantee uninterrupted service, error-free output, current information, or suitability for a particular claim. To the fullest extent allowed by law, Beabots and its developer disclaim responsibility for losses caused by incorrect or incomplete inputs or outputs, or by relying on results without adequate human review; you decide whether to use or submit results at your own risk. This notice does not limit rights or liabilities that cannot legally be excluded, and any conflicting term applies only as far as the law permits.</p></article>
+      <article class="agreement-card"><span class="section-kicker">05 / YOUR ACKNOWLEDGMENT</span><h2>Continue responsibly</h2><p>By continuing, you confirm that you have read and understand this notice, are authorized to use the information you submit, and will arrange human review before and after transmission. Do not use the workspace if you cannot meet these responsibilities.</p></article>
+      <section class="agreement-content-actions" aria-labelledby="agreementConfirmTitle">
+        <div class="agreement-end-copy">
+          <span class="section-kicker">FINAL STEP</span>
+          <h2 id="agreementConfirmTitle">Confirm your understanding</h2>
+          <p>Choose “I agree” only if you can meet these responsibilities.</p>
+        </div>
+        <fieldset class="agreement-choice" id="agreementChoice" aria-label="Agreement decision">
+          <legend>Do you agree to these terms?</legend>
+          <label><input type="radio" name="agreementDecision" value="agree"> I agree</label>
+          <label><input type="radio" name="agreementDecision" value="disagree"> I disagree</label>
+        </fieldset>
+        <div class="agreement-action-buttons">
+          <span id="agreementStatus" role="status" aria-live="polite"></span>
+          <div class="agreement-button-row">
+            <button class="agreement-decline" id="agreementDecline" type="button" hidden><i class="agreement-button-icon" data-lucide="log-out" data-icon-size="14" aria-hidden="true"></i>Decline and sign out</button>
+            <button class="agreement-acknowledge" id="agreementAcknowledge" type="button" disabled><i class="agreement-button-icon" data-lucide="check" data-icon-size="14" aria-hidden="true"></i>Accept and continue</button>
+          </div>
+        </div>
+      </section>
     </div>
   </dialog>
   <script src="js/common.js"></script>
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/about.js"></script>
 </body>
 </html>

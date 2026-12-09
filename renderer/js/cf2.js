@@ -617,7 +617,8 @@ async function handleWorkbookUpload(fileOrPath) {
     log(`Doctor      : ${record.doctor}`);
     log(`Accred. No. : ${record.accreditation_no}`);
     log(`Dates       : ${record.treatment_dates_raw}`);
-    log(`Time        : ${record.time_range_raw || "12:00 AM - 12:00 PM (default)"}`);
+    log(`Admission   : ${record.admission_time || "12:00 AM (default)"}`);
+    log(`Discharge   : ${record.discharge_time || "12:00 PM (default)"}`);
     log(`PX Contact  : ${record.px_contact_no || "Member mobile from CF1 API"}`);
     log(`Parsed Dates:`);
     record.parsed_dates.forEach((d) => log(`   ${d}`));
@@ -779,8 +780,8 @@ function buildCurrentGuideSteps(mode = currentMode) {
     {
       title: isNewDraft ? "Complete the New Draft template" : "Complete the Existing Draft template",
       description: isNewDraft
-        ? "Column A is Member PIN, B is patient name, C is doctor, D is accreditation number, and E is treatment dates. Optional time and PX contact fields follow."
-        : "Column A is the existing Transmittal No., B is patient name, C is doctor, D is accreditation number, and E is treatment dates. Optional time and PX contact fields follow.",
+        ? "Column A is Member PIN, B is patient name, C is doctor, D is accreditation number, and E is treatment dates. F is optional Admission Time, G is optional Discharge Time, and H is optional PX Contact."
+        : "Column A is the existing Transmittal No., B is patient name, C is doctor, D is accreditation number, and E is treatment dates. F is optional Admission Time, G is optional Discharge Time, and H is optional PX Contact.",
       note: isNewDraft
         ? "Draft title format preferences are opened from the Draft Title row in the setup card."
         : "Keep Sheet1, headers, column order, and file format unchanged.",

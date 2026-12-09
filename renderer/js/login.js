@@ -191,7 +191,7 @@ loginForm.addEventListener("submit", async (event) => {
     }
 
     const agreementKey = `beabots-agreement-ack:${encodeURIComponent(email)}`;
-    if (localStorage.getItem(agreementKey) !== "v2") {
+    if (localStorage.getItem(agreementKey) !== "v3") {
       sessionStorage.setItem("beabots-agreement-pending", email);
     } else {
       sessionStorage.removeItem("beabots-agreement-pending");

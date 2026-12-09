@@ -520,6 +520,21 @@ function addRows(names) {
   firstAddedRow?.querySelector('[data-field="member_pin"]').focus();
 }
 
+function normalizePastedTime(value) {
+  if (!value) return "";
+
+  const twentyFourHourMatch = value.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (twentyFourHourMatch) {
+    return `${twentyFourHourMatch[1].padStart(2, "0")}:${twentyFourHourMatch[2]}`;
+  }
+
+  const twelveHourMatch = value.match(/^(0?[1-9]|1[0-2]):([0-5]\d)\s*([AP]M)$/i);
+  if (!twelveHourMatch) return null;
+
+  const hour = Number(twelveHourMatch[1]) % 12 + (twelveHourMatch[3].toUpperCase() === "PM" ? 12 : 0);
+  return `${String(hour).padStart(2, "0")}:${twelveHourMatch[2]}`;
+}
+
 async function pasteColumnFromClipboard(button) {
   const field = button.dataset.field;
   const label = button.dataset.label;
@@ -551,14 +566,16 @@ async function pasteColumnFromClipboard(button) {
       );
     }
 
-    const normalizedValues = values.map((value) => value.trim());
-    if (field === "admission_time" || field === "discharge_time") {
-      const invalidTimeIndex = normalizedValues.findIndex((value) => (
-        value && !/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(value)
-      ));
+    const isTimeField = field === "admission_time" || field === "discharge_time";
+    const normalizedValues = values.map((value) => {
+      const trimmedValue = value.trim();
+      return isTimeField ? normalizePastedTime(trimmedValue) : trimmedValue;
+    });
+    if (isTimeField) {
+      const invalidTimeIndex = normalizedValues.findIndex((value) => value === null);
       if (invalidTimeIndex >= 0) {
         throw new Error(
-          `Line ${invalidTimeIndex + 1} must be a time in HH:MM format for ${label}.`,
+          `Line ${invalidTimeIndex + 1} must be a time in HH:MM or h:mm AM/PM format for ${label}.`,
         );
       }
     }
