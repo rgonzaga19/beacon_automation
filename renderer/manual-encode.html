@@ -48,6 +48,18 @@
     .manual-card h2 { margin:0; color:var(--text-pri); font-size:12px; }
 
     /* ---- setup ---- */
+    .setup-card { flex:none; }
+    .setup-card-summary { min-height:28px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 2px; cursor:pointer; list-style:none; }
+    .setup-card-summary::-webkit-details-marker { display:none; }
+    .setup-card-summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--radius-sm); }
+    .setup-card-title { display:flex; align-items:center; gap:7px; color:var(--text-pri); font-size:12px; font-weight:750; }
+    .setup-card-title .icon-flat { color:var(--accent); }
+    .setup-card-summary .manual-status { flex:1; min-width:0; margin:0; overflow-wrap:anywhere; text-align:right; }
+    .setup-card-chevron { display:inline-flex; align-items:center; color:var(--text-sec); transition:transform .15s ease; }
+    .setup-card-chevron svg { width:16px; height:16px; }
+    .setup-card details[open] .setup-card-chevron { transform:rotate(180deg); }
+    .setup-card details:not([open]) > .manual-setup { display:none; }
+    .setup-card details[open] .manual-setup { margin-top:8px; }
     .manual-setup { display:grid; grid-template-columns:minmax(220px,.9fr) minmax(360px,1.4fr) minmax(210px,.9fr); gap:8px; align-items:stretch; }
     .setup-panel { display:flex; flex-direction:column; min-width:0; padding:7px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); }
     .setup-heading { margin:0 0 5px; color:var(--text-pri); font-size:11px; font-weight:750; }
@@ -100,13 +112,14 @@
     .rows-table { width:100%; min-width:1210px; border-collapse:separate; border-spacing:0; table-layout:fixed; }
     .rows-table th,.rows-table td { padding:4px 6px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
     .rows-table th { position:sticky; top:0; z-index:3; color:var(--text-sec); background:var(--bg-card); font-size:9.5px; letter-spacing:.1px; white-space:nowrap; }
-    .column-head { min-height:20px; display:flex; align-items:center; justify-content:space-between; gap:4px; }
-    .column-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .column-head { min-height:32px; display:flex; align-items:center; justify-content:space-between; gap:4px; }
+    .column-label { flex:1; min-width:0; white-space:normal; line-height:1.2; }
     .rows-table th.req .column-label::after { content:" *"; color:var(--error); }
-    .column-paste { width:20px; height:20px; flex:none; display:inline-flex; align-items:center; justify-content:center; padding:3px; color:var(--accent); background:transparent; border:1px solid transparent; border-radius:var(--radius-sm); cursor:pointer; }
+    .column-paste { width:32px; height:32px; flex:none; display:inline-flex; align-items:center; justify-content:center; padding:7px; color:var(--accent); background:transparent; border:1px solid transparent; border-radius:var(--radius-sm); cursor:pointer; }
     .column-paste:hover:not(:disabled) { background:var(--accent-soft); border-color:var(--border); }
     .column-paste:disabled { opacity:.45; cursor:not-allowed; }
-    .column-paste svg { width:14px; height:14px; }
+    .column-paste:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    .column-paste svg { width:16px; height:16px; }
     .rows-table td { background:var(--bg-panel); }
     .rows-table tbody tr:hover td { background:color-mix(in srgb,var(--accent) 5%,var(--bg-panel)); }
     .rows-table tbody tr:last-child td { border-bottom:0; }
@@ -118,7 +131,7 @@
     .rows-table .col-pin { width:135px; }
     .rows-table .col-name { width:205px; }
     .rows-table .col-doctor { width:185px; }
-    .rows-table .col-accreditation { width:140px; }
+    .rows-table .col-accreditation { width:120px; }
     .rows-table .col-dates { width:210px; }
     .rows-table .col-time { width:124px; }
     .rows-table .col-action { width:190px; }
@@ -426,11 +439,10 @@
     .rows-table .col-pin { width:118px; }
     .rows-table .col-name { width:190px; }
     .rows-table .col-doctor { width:170px; }
-    .rows-table .col-accreditation { width:120px; }
+    .rows-table .col-accreditation { width:140px; }
     .rows-table .col-dates { width:170px; }
     .rows-table .col-time { width:104px; }
     .rows-table .col-action { width:200px; }
-    .column-head { min-height:18px; }
     .row-actions { gap:2px; }
     .row-action-buttons { gap:4px; flex-wrap:nowrap; }
     .row-soa,.row-remove { min-height:28px; padding:0 9px; border-radius:6px; white-space:nowrap; }
@@ -536,6 +548,12 @@
       </header>
 
       <section class="manual-card setup-card" aria-label="New Draft setup">
+        <details id="manualSetupDisclosure" open>
+          <summary class="setup-card-summary">
+            <span class="setup-card-title" role="heading" aria-level="2"><span class="icon-flat"><i data-lucide="sliders-horizontal" data-icon-size="15" aria-hidden="true"></i></span>New Draft setup</span>
+            <span class="manual-status" id="manualStatus" role="status" aria-live="polite"></span>
+            <span class="setup-card-chevron" aria-hidden="true"><i data-lucide="chevron-down" data-icon-size="16"></i></span>
+          </summary>
         <div class="manual-setup">
           <div class="setup-panel">
             <h2 class="setup-heading"><span class="icon-flat"><i data-lucide="calendar-range" data-icon-size="15" aria-hidden="true"></i></span>Claim period</h2>
@@ -575,7 +593,7 @@
             </div>
           </div>
         </div>
-        <p class="manual-status" id="manualStatus" role="status" aria-live="polite"></p>
+        </details>
       </section>
 
       <section class="manual-card" aria-labelledby="rowsTitle">
@@ -608,7 +626,7 @@
           </div>
           <div class="empty-cards">
             <div class="empty-card"><span class="empty-num">1</span><b>Add patients</b><p>Paste a list of names and rows are created instantly. You can also paste whole columns from Excel later.</p></div>
-            <div class="empty-card"><span class="empty-num">2</span><b>Fill the details</b><p>Member PIN, nephrologist, accreditation number and treatment dates are required. Times are optional.</p></div>
+            <div class="empty-card"><span class="empty-num">2</span><b>Fill the details</b><p>Member PIN, accreditation number and treatment dates are required. The nephrologist is filled from the accreditation number. Times are optional.</p></div>
             <div class="empty-card"><span class="empty-num">3</span><b>Run &amp; collect</b><p>Generate an SOA per row if needed, start the automation, then copy the successful transmittal numbers.</p></div>
           </div>
           <div class="empty-dates">
@@ -620,13 +638,13 @@
           <table class="rows-table">
             <thead>
               <tr>
-                <th class="col-pin req"><div class="column-head"><span class="column-label">Member PIN</span><button class="column-paste" type="button" data-field="member_pin" data-label="Member PIN" title="Paste clipboard into Member PIN column" aria-label="Paste clipboard into Member PIN column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-name req"><div class="column-head"><span class="column-label">Name of patient</span><button class="column-paste" type="button" data-field="patient_name" data-label="Name of patient" title="Paste clipboard into patient name column" aria-label="Paste clipboard into patient name column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-doctor req"><div class="column-head"><span class="column-label">Attending nephrologist</span><button class="column-paste" type="button" data-field="doctor" data-label="Attending nephrologist" title="Paste clipboard into attending nephrologist column" aria-label="Paste clipboard into attending nephrologist column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-accreditation req"><div class="column-head"><span class="column-label">Accreditation no.</span><button class="column-paste" type="button" data-field="accreditation_no" data-label="Accreditation number" title="Paste clipboard into accreditation column" aria-label="Paste clipboard into accreditation column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-dates req"><div class="column-head"><span class="column-label">Treatment dates</span><button class="column-paste" type="button" data-field="treatment_dates" data-label="Treatment dates" title="Paste clipboard into treatment dates column" aria-label="Paste clipboard into treatment dates column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-time"><div class="column-head"><span class="column-label">Admission time</span><button class="column-paste" type="button" data-field="admission_time" data-label="Admission time" title="Paste clipboard into admission time column" aria-label="Paste clipboard into admission time column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
-                <th class="col-time"><div class="column-head"><span class="column-label">Discharge time</span><button class="column-paste" type="button" data-field="discharge_time" data-label="Discharge time" title="Paste clipboard into discharge time column" aria-label="Paste clipboard into discharge time column"><i data-lucide="clipboard-paste" data-icon-size="14" aria-hidden="true"></i></button></div></th>
+                <th class="col-pin req"><div class="column-head"><span class="column-label">Member PIN</span><button class="column-paste" type="button" data-field="member_pin" data-label="Member PIN" title="Paste clipboard into Member PIN column" aria-label="Paste clipboard into Member PIN column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
+                <th class="col-name req"><div class="column-head"><span class="column-label">Name of patient</span><button class="column-paste" type="button" data-field="patient_name" data-label="Name of patient" title="Paste clipboard into patient name column" aria-label="Paste clipboard into patient name column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
+                <th class="col-doctor req"><div class="column-head"><span class="column-label">Attending nephrologist</span></div></th>
+                <th class="col-accreditation req"><div class="column-head"><span class="column-label">Accreditation no.</span><button class="column-paste" type="button" data-field="accreditation_no" data-label="Accreditation number" title="Paste clipboard into accreditation column" aria-label="Paste clipboard into accreditation column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
+                <th class="col-dates req"><div class="column-head"><span class="column-label">Treatment dates</span><button class="column-paste" type="button" data-field="treatment_dates" data-label="Treatment dates" title="Paste clipboard into treatment dates column" aria-label="Paste clipboard into treatment dates column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
+                <th class="col-time"><div class="column-head"><span class="column-label">Admission time</span><button class="column-paste" type="button" data-field="admission_time" data-label="Admission time" title="Paste clipboard into Admission time column" aria-label="Paste clipboard into Admission time column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
+                <th class="col-time"><div class="column-head"><span class="column-label">Discharge time</span><button class="column-paste" type="button" data-field="discharge_time" data-label="Discharge time" title="Paste clipboard into Discharge time column" aria-label="Paste clipboard into Discharge time column"><i data-lucide="clipboard" data-icon-size="16" aria-hidden="true"></i></button></div></th>
                 <th class="col-action"><div class="column-head"><span class="column-label">Action</span></div></th>
               </tr>
             </thead>
@@ -745,7 +763,7 @@
           <article class="manual-guide-step">
             <span class="manual-guide-step-number">2</span>
             <h3>Add patient rows</h3>
-            <p>Paste patient names to create rows, or add a blank row. Enter the Member PIN, patient, nephrologist, accreditation number, and treatment dates.</p>
+            <p>Paste patient names to create rows, or add a blank row. Enter the Member PIN, patient, accreditation number, and treatment dates. The nephrologist is looked up automatically.</p>
           </article>
           <article class="manual-guide-step">
             <span class="manual-guide-step-number">3</span>

@@ -1301,6 +1301,39 @@ def manual_encode_soa_parse_dates():
         return jsonify({"error": f"Invalid treatment dates: {exc}"}), 400
 
 
+@app.route("/api/manual-encode/doctor-lookup", methods=["POST"])
+@login_required
+def manual_encode_doctor_lookup():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Doctor lookup details must be an object."}), 400
+    accreditation_number = str(data.get("accreditation_number") or "").strip()
+    if not accreditation_number:
+        return jsonify({"error": "Enter the doctor's accreditation number."}), 400
+
+    user, beacon_settings, error_response = require_beacon_connection()
+    if error_response:
+        return error_response
+
+    try:
+        auth_key = browser_session.auth_context_key(
+            beacon_settings, user_key=f"user:{user.id}"
+        )
+        with browser_session.use_auth_context(beacon_settings, key=auth_key):
+            browser_session.invalidate_auth_token()
+            doctor = cf2_api.get_doctor_by_accreditation_number(
+                cf2_api.get_client_id(), accreditation_number
+            )
+        if doctor is None:
+            return jsonify({"doctor": ""})
+        if not isinstance(doctor, dict):
+            return jsonify({"error": "Beacon returned an invalid doctor record."}), 502
+        return jsonify({"doctor": str(doctor.get("fullname") or "").strip()})
+    except Exception:
+        logger.exception("Manual Encode doctor lookup failed for user %s", user.id)
+        return jsonify({"error": "Could not look up the doctor from Beacon."}), 502
+
+
 @app.route("/api/manual-encode/soa/generate", methods=["POST"])
 @login_required
 @track_dashboard_operation("Manual Encode - SOA")

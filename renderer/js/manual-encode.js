@@ -17,6 +17,8 @@ const manualLogPreview = document.getElementById("manualLogPreview");
 const copyTransmittalsButton = document.getElementById("copyTransmittals");
 const copyTransmittalsLabel = document.getElementById("copyTransmittalsLabel");
 const rows = [];
+const doctorLookupTimers = new WeakMap();
+const doctorLookupVersions = new WeakMap();
 const accountReceivable = { name: "", designation: "", number: "" };
 let nextRowId = 1;
 let automationRunning = false;
@@ -201,7 +203,9 @@ function updateControls() {
     document.getElementById("editAccountReceivable"),
   ].forEach((control) => { control.disabled = locked; });
   document.querySelectorAll(".rows-table input, .rows-table button")
-    .forEach((control) => { control.disabled = locked; });
+    .forEach((control) => {
+      control.disabled = locked || control.dataset.field === "doctor";
+    });
   [
     document.getElementById("accountReceivableName"),
     document.getElementById("accountReceivableDesignation"),
@@ -238,7 +242,11 @@ function createCellInput(row, field, label, options = {}) {
   input.value = row[field];
   input.setAttribute("aria-label", `${label} for ${row.patient_name || `row ${row.id}`}`);
   input.type = options.type || "text";
-  input.disabled = automationRunning;
+  input.disabled = automationRunning || soaUploadRunning || field === "doctor";
+  if (field === "doctor") {
+    input.title = "Automatically filled from the accreditation number.";
+    input.placeholder = "Auto-filled from accreditation number";
+  }
   if (input.type === "time") input.step = "60";
   if (options.placeholder) input.placeholder = options.placeholder;
   if (options.inputMode) input.inputMode = options.inputMode;
@@ -485,6 +493,13 @@ function renderRows() {
       setStatus("Patient row removed.");
     });
     tableRow.addEventListener("input", (event) => {
+      if (event.target.dataset.field === "accreditation_no") {
+        row.doctor = "";
+        const doctorInput = tableRow.querySelector('[data-field="doctor"]');
+        doctorInput.value = "";
+        doctorInput.title = "Looking up doctor from accreditation number...";
+        scheduleDoctorLookup(row);
+      }
       if (event.target.dataset.field === "patient_name") {
         removeButton.setAttribute("aria-label", `Remove row for ${row.patient_name || `row ${row.id}`}`);
       }
@@ -510,6 +525,82 @@ function renderRows() {
   document.getElementById("rowsTableWrap").hidden = count === 0;
   updateReadinessSummary();
   updateControls();
+}
+
+function scheduleDoctorLookup(row, delay = 350) {
+  const pendingTimer = doctorLookupTimers.get(row);
+  if (pendingTimer) clearTimeout(pendingTimer);
+
+  const version = (doctorLookupVersions.get(row) || 0) + 1;
+  doctorLookupVersions.set(row, version);
+  const accreditationNumber = String(row.accreditation_no || "").trim();
+  const tableRow = [...patientRows.querySelectorAll("tr")].find(
+    (item) => Number(item.dataset.rowId) === row.id,
+  );
+  const doctorInput = tableRow?.querySelector('[data-field="doctor"]');
+  if (!accreditationNumber) {
+    if (doctorInput) {
+      doctorInput.title = "Automatically filled from the accreditation number.";
+      doctorInput.placeholder = "Auto-filled from accreditation number";
+    }
+    updateReadinessSummary();
+    return;
+  }
+  if (doctorInput) {
+    doctorInput.title = "Looking up doctor from accreditation number...";
+    doctorInput.placeholder = "Looking up...";
+  }
+
+  const timer = setTimeout(async () => {
+    doctorLookupTimers.delete(row);
+    if (!rows.includes(row)) return;
+    try {
+      const response = await fetchJSON("/api/manual-encode/doctor-lookup", {
+        method: "POST",
+        body: JSON.stringify({ accreditation_number: accreditationNumber }),
+      });
+      apiError(response);
+      if (
+        !rows.includes(row)
+        || doctorLookupVersions.get(row) !== version
+        || String(row.accreditation_no || "").trim() !== accreditationNumber
+      ) return;
+
+      row.doctor = String(response.doctor || "").trim();
+      const currentTableRow = [...patientRows.querySelectorAll("tr")].find(
+        (item) => Number(item.dataset.rowId) === row.id,
+      );
+      const currentDoctorInput = currentTableRow?.querySelector('[data-field="doctor"]');
+      if (currentDoctorInput) {
+        currentDoctorInput.value = row.doctor;
+        currentDoctorInput.title = row.doctor
+          ? "Automatically filled from the accreditation number."
+          : `No doctor found for accreditation number ${accreditationNumber}.`;
+        currentDoctorInput.placeholder = "Auto-filled from accreditation number";
+      }
+      updateReadinessSummary();
+      if (!row.doctor) {
+        setStatus(`No doctor found for accreditation number ${accreditationNumber}.`, true);
+      }
+    } catch (error) {
+      if (
+        !rows.includes(row)
+        || doctorLookupVersions.get(row) !== version
+        || String(row.accreditation_no || "").trim() !== accreditationNumber
+      ) return;
+      const message = `Could not look up the doctor for accreditation number ${accreditationNumber}: ${error.message}`;
+      const currentTableRow = [...patientRows.querySelectorAll("tr")].find(
+        (item) => Number(item.dataset.rowId) === row.id,
+      );
+      const currentDoctorInput = currentTableRow?.querySelector('[data-field="doctor"]');
+      if (currentDoctorInput) {
+        currentDoctorInput.title = message;
+        currentDoctorInput.placeholder = "Auto-filled from accreditation number";
+      }
+      setStatus(message, true);
+    }
+  }, delay);
+  doctorLookupTimers.set(row, timer);
 }
 
 function addRows(names) {
@@ -587,6 +678,7 @@ async function pasteColumnFromClipboard(button) {
         rows[index].soaUploadFailed = false;
       }
       rows[index][field] = value;
+      if (field === "accreditation_no") rows[index].doctor = "";
       if (field === "treatment_dates" && rows[index].soaFile) {
         rows[index].soaFile = null;
         rows[index].soaConfig = null;
@@ -594,6 +686,9 @@ async function pasteColumnFromClipboard(button) {
       }
     });
     renderRows();
+    if (field === "accreditation_no") {
+      normalizedValues.forEach((_, index) => scheduleDoctorLookup(rows[index], 0));
+    }
     const message = `Pasted ${values.length} ${values.length === 1 ? "value" : "values"} into ${label}.`;
     setStatus(message);
     setActionTicker(message);
