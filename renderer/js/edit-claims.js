@@ -86,6 +86,7 @@ function updateSelectionControls() {
     button.disabled = selectedRows.length === 0;
   });
   validateAllButton.disabled = !getClaimsForEligibilityValidation().length;
+  finalizeAllButton.disabled = !getClaimsForBatchFinalization().length;
   resubmitAllButton.disabled = !areSelectedRowsResubmittable(selectedRows);
 }
 
@@ -1232,6 +1233,12 @@ function getDraftClaimsForSoa() {
       && String(row.dataset.transmittalStatus || "").trim().toUpperCase() === "DRAFT");
 }
 
+function getClaimsForBatchFinalization() {
+  return Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"))
+    .filter((row) => row.dataset.transmittalId && row.dataset.claimId
+      && ["DRAFT", "TRANSMIT ERROR"].includes(String(row.dataset.transmittalStatus || "").trim().toUpperCase()));
+}
+
 function getClaimsForEligibilityValidation() {
   return Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"))
     .filter((row) => row.dataset.transmittalId && row.dataset.claimId
@@ -2051,9 +2058,9 @@ async function runResubmitAll() {
 }
 
 async function runFinalizeAll() {
-  const rows = getDraftClaimsForSoa();
+  const rows = getClaimsForBatchFinalization();
   if (!rows.length) {
-    setTransmitAllStatus("Select at least one draft claim to finalize.", true);
+    setTransmitAllStatus("Select at least one claim in a DRAFT or TRANSMIT ERROR transmittal to finalize.", true);
     return;
   }
   let finalized = 0;
@@ -2074,8 +2081,7 @@ async function runFinalizeAll() {
   try {
     for (let index = 0; index < rows.length && !batchStopRequested; index += 1) {
       const row = rows[index];
-      const editButton = row.querySelector('[data-action="edit-claim"]');
-      const { transmittalId, claimId } = editButton.dataset;
+      const { transmittalId, claimId } = row.dataset;
       setTransmitAllStatus(`Finalizing claim ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
       try {
         const result = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/finalize`, {
@@ -2188,7 +2194,7 @@ function showFinalizeAllConfirm(claimCount, onConfirm) {
     <div class="modal-overlay">
       <div class="modal-box">
         <h3>Confirm Batch Auto Finalize</h3>
-        <p>Generate a final PBEF for ${claimCount} selected draft claim${claimCount === 1 ? "" : "s"}, one at a time? Revalidate eligibility separately first. Claims already finalized will be skipped.</p>
+        <p>Generate a final PBEF for ${claimCount} selected claim${claimCount === 1 ? "" : "s"} in DRAFT or TRANSMIT ERROR transmittals, one at a time? Revalidate eligibility separately first. Claims already finalized will be skipped.</p>
         <div class="modal-actions">
           <button class="cyber-btn" id="finalizeAllCancelBtn" type="button">CANCEL</button>
           <button class="cyber-btn danger" id="finalizeAllConfirmBtn" type="button">YES, FINALIZE BATCH</button>
@@ -2219,9 +2225,9 @@ validateAllButton.addEventListener("click", () => {
 });
 
 finalizeAllButton.addEventListener("click", () => {
-  const rows = getDraftClaimsForSoa();
+  const rows = getClaimsForBatchFinalization();
   if (!rows.length) {
-    setTransmitAllStatus("Select at least one draft claim to finalize.", true);
+    setTransmitAllStatus("Select at least one claim in a DRAFT or TRANSMIT ERROR transmittal to finalize.", true);
     return;
   }
   showFinalizeAllConfirm(rows.length, runFinalizeAll);

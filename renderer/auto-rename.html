@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PDF Auto Rename</title>
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/auto-rename.css?v=item-actions-20261209">
+  <link rel="stylesheet" href="css/theme.css?v=dropzone-border-20261210">
+  <link rel="stylesheet" href="css/auto-rename.css?v=dropzone-match-20261210">
 </head>
 <body>
   <header class="rename-header">
@@ -33,10 +33,13 @@
             </div>
             <label class="dropzone" id="dropzone">
               <input id="pdfFiles" type="file" accept=".pdf,.zip,.rar,application/pdf,application/zip,application/x-zip-compressed,application/vnd.rar,application/x-rar-compressed" multiple>
-              <i data-lucide="upload-cloud" data-icon-size="24" class="drop-icon"></i>
-              <strong>Drop PDFs or ZIP/RAR archives here to add them, or click to browse</strong>
-              <small id="pdfHint">PDFs inside ZIP or RAR archives are extracted in your browser. Large batches may use significant memory.</small>
+              <span class="dz-icon"><i data-lucide="upload-cloud" data-icon-size="20"></i></span>
+              <span class="dz-text">
+                <span class="dz-title">Drop PDFs or ZIP/RAR archives here</span>
+                <span class="dz-sub">or click to browse · .pdf, .zip, .rar</span>
+              </span>
             </label>
+            <p class="dropzone-hint" id="pdfHint">PDFs inside ZIP or RAR archives are extracted in your browser. Large batches may use significant memory.</p>
           </div>
           <div class="order-panel">
             <div class="section-heading order-head">
@@ -58,14 +61,14 @@
         <div class="toolbar">
           <div class="toolbar-main">
             <div class="tool-group" aria-label="Group actions">
-              <button id="undoBtn" class="quiet-btn small-btn" type="button" disabled><i data-lucide="undo-2" data-icon-size="14"></i>Undo</button>
+              <button id="undoBtn" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Undo" title="Undo" aria-label="Undo" disabled><i data-lucide="undo-2" data-icon-size="14"></i></button>
             </div>
             <button id="pasteGroupNames" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Paste names from clipboard" aria-label="Paste names from clipboard"><i data-lucide="clipboard-paste" data-icon-size="14"></i></button>
             <button id="copyNamesToFolders" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Copy filenames to folder names" aria-label="Copy filenames to folder names"><i data-lucide="copy" data-icon-size="14"></i></button>
           </div>
           <div class="tool-group toolbar-utilities" aria-label="Workspace controls">
-            <button id="toggleViewer" class="quiet-btn small-btn" type="button" aria-controls="viewer" aria-expanded="true"><i data-lucide="eye-off" data-icon-size="14"></i><span id="toggleViewerLabel">Hide Preview</span></button>
-            <button id="clearBtn" class="quiet-btn small-btn" type="button"><i data-lucide="trash-2" data-icon-size="14"></i>Clear</button>
+            <button id="toggleViewer" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Hide Preview" title="Hide Preview" aria-label="Hide Preview" aria-controls="viewer" aria-expanded="true"><i data-lucide="eye-off" data-icon-size="14"></i></button>
+            <button id="clearBtn" class="quiet-btn small-btn icon-only-btn" type="button" data-tip="Clear" title="Clear" aria-label="Clear"><i data-lucide="trash-2" data-icon-size="14"></i></button>
           </div>
         </div>
         <div id="groupBoard" class="board"><p class="empty">Choose PDFs to create groups based on your document order.</p></div>
@@ -115,6 +118,6 @@
   <script src="vendor/lucide/lucide.min.js"></script>
   <script src="js/icons.js"></script>
   <script>BeabotsIcons.hydrate();</script>
-  <script src="js/auto-rename.js?v=item-actions-v3-20261209"></script>
+  <script src="js/auto-rename.js?v=dropzone-hover-20261210"></script>
 </body>
 </html>

@@ -192,8 +192,9 @@ function loadFiles(fileList) {
   const firstFileId = state.selectedId ?? state.groups[0]?.fileIds[0];
   if (state.selectedId == null && firstFileId != null) {
     if ($("viewer").hidden) toggleViewerBtn.click();
-    selectFile(firstFileId);
+    selectFile(firstFileId, { skipViewerScroll: true });
   }
+  revealFileInGroupBoard(additions[0]?.id);
 }
 
 async function pdfsFromSelection(fileList) {
@@ -379,9 +380,9 @@ function removeFile(id) {
 pdfFiles.addEventListener("change", () => { handleFileSelection(pdfFiles.files); });
 const dropzone = $("dropzone");
 ["dragenter", "dragover"].forEach((evt) => dropzone.addEventListener(evt, (e) => {
-  if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); dropzone.classList.add("over"); }
+  if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); dropzone.classList.add("dragover"); }
 }));
-["dragleave", "drop"].forEach((evt) => dropzone.addEventListener(evt, () => dropzone.classList.remove("over")));
+["dragleave", "drop"].forEach((evt) => dropzone.addEventListener(evt, () => dropzone.classList.remove("dragover")));
 dropzone.addEventListener("drop", (e) => {
   if (!e.dataTransfer || !e.dataTransfer.files.length) return;
   e.preventDefault();
@@ -529,6 +530,14 @@ function renderBoard() {
   updateViewer();
 }
 
+function revealFileInGroupBoard(id) {
+  if (id == null) return;
+  requestAnimationFrame(() => {
+    const row = board.querySelector(`.file-row[data-id="${id}"]`);
+    row?.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  });
+}
+
 function renderCounts() {
   $("statFiles").textContent = state.files.length;
   $("statGroups").textContent = state.groups.length;
@@ -546,32 +555,45 @@ function dropIndex(card, y) {
   }
   return { index: rows.length, ref: null };
 }
+let dragPointerX = null;
 let dragPointerY = null;
 let dragScrollFrame = 0;
-const DRAG_SCROLL_EDGE = 64;
+const DRAG_SCROLL_EDGE = 120;
 
 function autoScrollWhileDragging() {
-  if (state.dragId == null || dragPointerY == null) {
+  if (state.dragId == null || dragPointerX == null || dragPointerY == null) {
     dragScrollFrame = 0;
     return;
   }
-  const edge = DRAG_SCROLL_EDGE;
-  const distanceFromTop = dragPointerY;
-  const distanceFromBottom = window.innerHeight - dragPointerY;
-  const bodyCanScroll = document.body.scrollHeight > document.body.clientHeight
-    && getComputedStyle(document.body).overflowY !== "visible";
-  const pageScroller = bodyCanScroll ? document.body : document.scrollingElement;
+  const workspace = board.closest(".workspace");
+  const workspaceBounds = workspace?.getBoundingClientRect();
+  const pointerOverWorkspace = workspaceBounds
+    && dragPointerX >= workspaceBounds.left
+    && dragPointerX <= workspaceBounds.right
+    && dragPointerY >= workspaceBounds.top
+    && dragPointerY <= workspaceBounds.bottom;
+  const workspaceCanScroll = workspace
+    && workspace.scrollHeight > workspace.clientHeight
+    && getComputedStyle(workspace).overflowY !== "visible";
+  const scrollWorkspace = workspaceCanScroll && pointerOverWorkspace;
+  const scroller = scrollWorkspace ? workspace : document.scrollingElement;
+  const top = scrollWorkspace ? workspaceBounds.top : 0;
+  const bottom = scrollWorkspace ? workspaceBounds.bottom : window.innerHeight;
+  const edge = Math.min(DRAG_SCROLL_EDGE, (bottom - top) / 2);
+  const distanceFromTop = dragPointerY - top;
+  const distanceFromBottom = bottom - dragPointerY;
   if (distanceFromTop < edge) {
     const speed = Math.ceil(2 + ((edge - distanceFromTop) / edge) * 14);
-    pageScroller.scrollTop -= speed;
+    scroller.scrollTop -= speed;
   } else if (distanceFromBottom < edge) {
     const speed = Math.ceil(2 + ((edge - distanceFromBottom) / edge) * 14);
-    pageScroller.scrollTop += speed;
+    scroller.scrollTop += speed;
   }
   dragScrollFrame = requestAnimationFrame(autoScrollWhileDragging);
 }
 
 function stopDragAutoScroll() {
+  dragPointerX = null;
   dragPointerY = null;
   if (dragScrollFrame) cancelAnimationFrame(dragScrollFrame);
   dragScrollFrame = 0;
@@ -579,6 +601,7 @@ function stopDragAutoScroll() {
 
 document.addEventListener("dragover", (e) => {
   if (state.dragId == null) return;
+  dragPointerX = e.clientX;
   dragPointerY = e.clientY;
   if (!dragScrollFrame) dragScrollFrame = requestAnimationFrame(autoScrollWhileDragging);
 });
@@ -587,6 +610,7 @@ board.addEventListener("dragstart", (e) => {
   const row = e.target.closest(".file-row");
   if (!row) return;
   state.dragId = Number(row.dataset.id);
+  dragPointerX = e.clientX;
   dragPointerY = e.clientY;
   if (!dragScrollFrame) dragScrollFrame = requestAnimationFrame(autoScrollWhileDragging);
   e.dataTransfer.effectAllowed = "move";
@@ -626,6 +650,7 @@ board.addEventListener("drop", (e) => {
   state.dragId = null;
   stopDragAutoScroll();
   reorderFile(id, startAfterRemoval + index);
+  revealFileInGroupBoard(id);
 });
 
 /* ---------- viewer ---------- */
@@ -637,7 +662,9 @@ function selectFile(id, opts = {}) {
     if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   updateViewer();
-  if (window.matchMedia("(max-width: 1100px)").matches) $("viewer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  if (!opts.skipViewerScroll && window.matchMedia("(max-width: 1100px)").matches) {
+    $("viewer").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function updateViewer() {
@@ -683,7 +710,10 @@ toggleViewerBtn.addEventListener("click", () => {
   $("viewer").hidden = hidden;
   $("viewer").closest(".layout").classList.toggle("viewer-hidden", hidden);
   toggleViewerBtn.setAttribute("aria-expanded", String(!hidden));
-  $("toggleViewerLabel").textContent = hidden ? "Show Preview" : "Hide Preview";
+  const label = hidden ? "Show Preview" : "Hide Preview";
+  toggleViewerBtn.dataset.tip = label;
+  toggleViewerBtn.title = label;
+  toggleViewerBtn.setAttribute("aria-label", label);
   setButtonIcon(toggleViewerBtn, hidden ? "eye" : "eye-off");
   if (hidden) setViewerExpanded(false);
 });
