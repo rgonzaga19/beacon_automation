@@ -1364,15 +1364,16 @@ def soa_excel_generate():
 @app.route("/api/soa-excel/batch", methods=["POST"])
 @app.route("/api/soa-excel/batch/validate", methods=["POST"])
 @login_required
-@track_dashboard_operation(
-    "SOA Excel - Batch",
-    skip_paths=("/api/soa-excel/batch/validate",),
-)
 def soa_excel_batch():
-    upload = request.files.get("file")
-    if not upload or not upload.filename:
-        return jsonify({"error": "Upload an Excel workbook to generate a batch."}), 400
+    records_run = request.path == "/api/soa-excel/batch"
+    run_user = current_user() if records_run else None
+    run_started_at = utc_now()
+    run_status = "failed"
+    run_item_count = 0
     try:
+        upload = request.files.get("file")
+        if not upload or not upload.filename:
+            return jsonify({"error": "Upload an Excel workbook to generate a batch."}), 400
         month = int(request.form.get("month", "1"))
         year = int(request.form.get("year", "2026"))
         if not 1 <= month <= 12 or not 1900 <= year <= 2100:
@@ -1380,13 +1381,23 @@ def soa_excel_batch():
         upload.stream.seek(0)
         if request.path.endswith("/validate"):
             return jsonify(batch_workbooks(upload.stream, month, year, preview=True))
-        archive = batch_workbooks(upload.stream, month, year)
+        archive, run_item_count = batch_workbooks(upload.stream, month, year, return_count=True)
+        run_status = "completed"
         return send_file(archive, mimetype="application/zip", as_attachment=True, download_name="SOA_Batch.zip")
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception:
         logger.exception("SOA Excel batch generation failed")
         return jsonify({"error": "Unable to generate the SOA batch."}), 500
+    finally:
+        if run_user:
+            _record_automation_run(
+                run_user.id,
+                "SOA Excel - Batch",
+                run_started_at,
+                run_status,
+                run_item_count,
+            )
 
 
 @app.route("/api/soa-excel/download-template", methods=["GET"])

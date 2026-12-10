@@ -331,7 +331,7 @@ def parse_treatment_dates(value, default_month, default_year, warn=None):
 _treatment = parse_treatment_dates
 
 
-def batch_workbooks(file_stream, month, year, *, preview=False):
+def batch_workbooks(file_stream, month, year, *, preview=False, return_count=False):
     source = load_workbook(file_stream, data_only=True).active
     output = BytesIO()
     generated = 0
@@ -424,4 +424,6 @@ def batch_workbooks(file_stream, month, year, *, preview=False):
     if not generated:
         raise ValueError("No usable treatment dates were found in the workbook.")
     output.seek(0)
+    if return_count:
+        return output, generated
     return output

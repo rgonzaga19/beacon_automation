@@ -1,16 +1,35 @@
 from datetime import date
+from io import BytesIO
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+from zipfile import ZipFile
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from app.automation.soa import SOAAutomation
 from app.domain.manual_cf2 import parse_manual_cf2_records
-from app.domain.soa_excel import generate_workbook, parse_treatment_dates
+from app.domain.soa_excel import batch_workbooks, generate_workbook, parse_treatment_dates
 
 
 class ManualEncodeSoaTests(unittest.TestCase):
+    def test_batch_workbook_count_matches_generated_soa_files(self):
+        source = Workbook()
+        sheet = source.active
+        sheet.append(["NAME OF PATIENT", "TREATMENT DATES"])
+        sheet.append(["Patient One", "1, 3"])
+        sheet.append(["Patient Two", "5"])
+        upload = BytesIO()
+        source.save(upload)
+        upload.seek(0)
+
+        archive, generated = batch_workbooks(upload, 1, 2026, return_count=True)
+
+        with ZipFile(archive) as batch:
+            soa_files = [name for name in batch.namelist() if name.endswith(".xlsx")]
+        self.assertEqual(generated, 2)
+        self.assertEqual(len(soa_files), generated)
+
     def test_batch_treatment_date_parser_is_shared_with_manual_encode(self):
         parsed, month, year = parse_treatment_dates("NOV 7, 11", 12, 2026)
         self.assertEqual((parsed, month, year), ({7: 1, 11: 1}, 11, 2026))
