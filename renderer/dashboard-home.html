@@ -169,6 +169,13 @@
   .panel[hidden] { display:none; }
   .panel-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
   .panel h2,.panel h3 { margin:0; color:var(--text-pri); font-size:12px; }
+  .chart-title-row { display:flex; align-items:center; gap:6px; }
+  .chart-info { position:relative; display:inline-flex; width:17px; height:17px; flex:none; align-items:center; justify-content:center; color:var(--text-sec); border-radius:50%; cursor:help; }
+  .chart-info svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .chart-info:hover,.chart-info:focus-visible { color:var(--accent); outline:none; }
+  .chart-info:focus-visible { box-shadow:0 0 0 2px var(--accent-soft); }
+  .chart-info::after { position:absolute; z-index:30; top:calc(100% + 7px); left:0; width:min(280px,calc(100vw - 48px)); padding:9px 11px; color:var(--text-pri); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-md); content:attr(data-tooltip); font-size:10px; font-weight:500; line-height:1.45; white-space:normal; opacity:0; visibility:hidden; transform:translateY(-3px); transition:opacity 120ms ease,transform 120ms ease,visibility 120ms ease; pointer-events:none; }
+  .chart-info:hover::after,.chart-info:focus-visible::after { opacity:1; visibility:visible; transform:translateY(0); }
   .panel-sub { margin:3px 0 0; color:var(--text-sec); font-size:9.5px; }
   .analytics-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .analytics-controls[hidden],.claim-analytics-fetch-prompt[hidden],.claim-analytics-loading[hidden],.claim-analytics-results[hidden] { display:none; }
@@ -186,6 +193,7 @@
   .chart-box.is-stale { opacity:.45; }
   .chart-empty { position:absolute; inset:0; display:grid; place-items:center; padding:12px; text-align:center; color:var(--text-sec); font-size:11px; }
   .chart-empty[hidden] { display:none; }
+  .operation-insight { margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
   .pipeline-body { position:relative; }
   .claim-analytics-status { min-height:15px; margin:10px 0 0 !important; color:var(--text-sec) !important; font-size:10px !important; }
   .analytics-refresh-banner { margin:0 0 10px !important; padding:8px 11px; background:var(--accent-soft); border-radius:var(--radius-md); }
@@ -611,9 +619,19 @@
                 </div>
               </section>
               <section class="panel span-8" data-views="overview operations" aria-label="Operation activity">
-                <div class="panel-head"><div><h2>Operation activity</h2><p class="panel-sub">Tracked operations by day · last 7 days</p></div></div>
+                <div class="panel-head"><div><div class="chart-title-row"><h2>Operation activity</h2><span class="chart-info" tabindex="0" role="img" aria-label="Counts tracked automation runs per day. Each run counts once, regardless of how many items it processed." data-tooltip="Counts tracked automation runs per day. Each run counts once, regardless of how many items it processed."><i data-lucide="info" data-icon-size="14" aria-hidden="true"></i></span></div><p class="panel-sub">Tracked operations by day · last 7 days</p></div></div>
                 <div class="chart-box sm" id="dailyRunsChart" role="img" aria-label="Daily tracked operations for the last seven days"><canvas id="dailyRunsCanvas"></canvas><div class="chart-empty" id="dailyRunsEmpty" hidden>Operation history will appear here after your next activity.</div></div>
                 <table class="sr-only" aria-label="Daily tracked operations"><thead><tr><th>Date</th><th>Operations</th></tr></thead><tbody id="dailyRunsTable"></tbody></table>
+                <section class="operation-insight" aria-label="Items processed per day">
+                  <div class="panel-head"><div><div class="chart-title-row"><h3>Items processed</h3><span class="chart-info" tabindex="0" role="img" aria-label="Shows the total tracked items processed per day, summed across runs. This can differ from the run count when a run handles multiple items." data-tooltip="Shows the total tracked items processed per day, summed across runs. This can differ from the run count when a run handles multiple items."><i data-lucide="info" data-icon-size="14" aria-hidden="true"></i></span></div><p class="panel-sub">Tracked items by day · last 7 days</p></div></div>
+                  <div class="chart-box sm" id="dailyItemsChart" role="img" aria-label="Items processed by day for the last seven days"><canvas id="dailyItemsCanvas"></canvas><div class="chart-empty" id="dailyItemsEmpty" hidden>Item totals will appear after tracked operations.</div></div>
+                  <table class="sr-only" aria-label="Daily processed item totals"><thead><tr><th>Date</th><th>Items</th></tr></thead><tbody id="dailyItemsTable"></tbody></table>
+                </section>
+                <section class="operation-insight" aria-label="Operation outcomes">
+                  <div class="panel-head"><div><div class="chart-title-row"><h3>Run outcomes</h3><span class="chart-info" tabindex="0" role="img" aria-label="Shows daily run counts grouped by final status: completed, partial, stopped, or failed. The status counts add up to total operations." data-tooltip="Shows daily run counts grouped by final status: completed, partial, stopped, or failed. The status counts add up to total operations."><i data-lucide="info" data-icon-size="14" aria-hidden="true"></i></span></div><p class="panel-sub">Completed, partial, stopped and failed · last 7 days</p></div></div>
+                  <div class="chart-box sm" id="runOutcomesChart" role="img" aria-label="Daily tracked operation outcomes for the last seven days"><canvas id="runOutcomesCanvas"></canvas><div class="chart-empty" id="runOutcomesEmpty" hidden>Run outcomes will appear after tracked operations.</div></div>
+                  <table class="sr-only" aria-label="Daily operation outcomes"><thead><tr><th>Date</th><th>Completed</th><th>Partial</th><th>Stopped</th><th>Failed</th></tr></thead><tbody id="runOutcomesTable"></tbody></table>
+                </section>
               </section>
               <section class="panel span-4" data-views="overview operations" aria-label="Activity by function">
                 <div class="panel-head"><div><h2>Activity by function</h2><p class="panel-sub">Operations by function · last 30 days</p></div></div>
@@ -685,7 +703,7 @@
   <script src="vendor/lucide/lucide.min.js"></script>
   <script src="js/icons.js"></script>
   <script src="vendor/chart/chart.umd.min.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script src="js/dashboard.js?v=operation-line-chart-20261210"></script>
   <script>BeabotsIcons.hydrate();</script>
 </body>
 </html>

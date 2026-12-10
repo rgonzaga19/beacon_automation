@@ -56,6 +56,8 @@ const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").ma
 let lastClaimAnalytics = null;
 let lastClaimBuckets = [];
 let lastRunDays = [];
+let lastRunItems = [];
+let lastRunOutcomes = [];
 let selectedBucket = -1;
 const workflowSlots = new Map();
 
@@ -181,6 +183,129 @@ function renderDailyRunsChart(days = []) {
   });
 }
 
+function renderDailyItemsChart(days = []) {
+  lastRunItems = days;
+  const empty = document.getElementById("dailyItemsEmpty");
+  const canvas = document.getElementById("dailyItemsCanvas");
+  const table = document.getElementById("dailyItemsTable");
+  table.replaceChildren(...days.map((day) => {
+    const row = document.createElement("tr");
+    const date = document.createElement("td"); date.textContent = day.date;
+    const count = document.createElement("td"); count.textContent = String(Number(day.count) || 0);
+    row.append(date, count);
+    return row;
+  }));
+  if (!days.some((day) => Number(day.count) > 0)) {
+    destroyChart("dailyItems");
+    canvas.hidden = true;
+    empty.hidden = false;
+    return;
+  }
+  canvas.hidden = false;
+  empty.hidden = true;
+  const theme = chartTheme();
+  const labels = days.map((day) => {
+    const date = new Date(`${day.date}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString([], { weekday: "short" });
+  });
+  buildChart("dailyItems", "dailyItemsCanvas", {
+    type: "bar",
+    data: { labels, datasets: [{
+      label: "Items processed",
+      data: days.map((day) => Math.max(0, Number(day.count) || 0)),
+      backgroundColor: withAlpha(theme.accent, "80"),
+      borderColor: theme.accent,
+      borderWidth: 1,
+      borderRadius: 4,
+      maxBarThickness: 28,
+    }] },
+    options: {
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { grid: { display: false }, border: { color: theme.axis }, ticks: { color: theme.text, font: { size: 10 } } },
+        y: { beginAtZero: true, grace: "10%", border: { display: false }, grid: { color: theme.grid }, ticks: { color: theme.text, precision: 0, maxTicksLimit: 4, font: { size: 10 } } },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipStyle(theme), callbacks: {
+          title: (items) => days[items[0].dataIndex]?.date || "",
+          label: (item) => ` ${item.parsed.y} item${item.parsed.y === 1 ? "" : "s"} processed`,
+        } },
+      },
+    },
+  });
+}
+
+function renderRunOutcomesChart(days = []) {
+  lastRunOutcomes = days;
+  const outcomes = [
+    { key: "completed", label: "Completed", color: cssToken("--success") },
+    { key: "partial", label: "Partial", color: cssToken("--warning") },
+    { key: "stopped", label: "Stopped", color: cssToken("--text-sec") },
+    { key: "failed", label: "Failed", color: cssToken("--error") },
+  ];
+  const table = document.getElementById("runOutcomesTable");
+  table.replaceChildren(...days.map((day) => {
+    const row = document.createElement("tr");
+    const date = document.createElement("td"); date.textContent = day.date;
+    row.append(date);
+    outcomes.forEach(({ key }) => {
+      const count = document.createElement("td");
+      count.textContent = String(Number(day[key]) || 0);
+      row.append(count);
+    });
+    return row;
+  }));
+  const canvas = document.getElementById("runOutcomesCanvas");
+  const empty = document.getElementById("runOutcomesEmpty");
+  if (!days.some((day) => outcomes.some(({ key }) => Number(day[key]) > 0))) {
+    destroyChart("runOutcomes");
+    canvas.hidden = true;
+    empty.hidden = false;
+    return;
+  }
+  canvas.hidden = false;
+  empty.hidden = true;
+  const theme = chartTheme();
+  const labels = days.map((day) => {
+    const date = new Date(`${day.date}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString([], { weekday: "short" });
+  });
+  buildChart("runOutcomes", "runOutcomesCanvas", {
+    type: "line",
+    plugins: [crosshairPlugin],
+    data: { labels, datasets: outcomes.map(({ key, label, color }) => ({
+      label,
+      data: days.map((day) => Math.max(0, Number(day[key]) || 0)),
+      borderColor: color,
+      backgroundColor: withAlpha(color, "1a"),
+      borderWidth: 2,
+      tension: 0.25,
+      pointRadius: 3,
+      pointHoverRadius: 5,
+      pointBackgroundColor: color,
+      pointBorderColor: theme.surface,
+      pointBorderWidth: 2,
+      pointHitRadius: 12,
+    })) },
+    options: {
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { grid: { display: false }, border: { color: theme.axis }, ticks: { color: theme.text, font: { size: 10 } } },
+        y: { beginAtZero: true, grace: "10%", border: { display: false }, grid: { color: theme.grid }, ticks: { color: theme.text, precision: 0, maxTicksLimit: 4, font: { size: 10 } } },
+      },
+      plugins: {
+        legend: { position: "bottom", labels: { color: theme.text, boxWidth: 9, boxHeight: 9, padding: 14, font: { size: 10 } } },
+        crosshair: { color: theme.axis },
+        tooltip: { ...tooltipStyle(theme), callbacks: {
+          title: (items) => days[items[0].dataIndex]?.date || "",
+          label: (item) => ` ${item.dataset.label}: ${item.parsed.y}`,
+        } },
+      },
+    },
+  });
+}
+
 function renderWorkflowChart(workflows = []) {
   const root = document.getElementById("workflowRunsChart");
   if (!workflows.length) {
@@ -297,6 +422,8 @@ document.querySelectorAll("button[data-series]:not(:disabled)").forEach((button)
 
 function rerenderCharts() {
   renderDailyRunsChart(lastRunDays);
+  renderDailyItemsChart(lastRunItems);
+  renderRunOutcomesChart(lastRunOutcomes);
   if (lastClaimBuckets.length) renderClaimAnalyticsChart(lastClaimBuckets);
   renderClaimMix(lastClaimAnalytics);
 }
@@ -389,6 +516,8 @@ async function refreshDashboardMetrics() {
     document.getElementById("successRing").setAttribute("stroke-dasharray", `${(rate / 100) * 113.1} 113.1`);
     document.getElementById("successRing").style.display = metrics.success_rate == null ? "none" : "";
     renderDailyRunsChart(metrics.daily_runs || []);
+    renderDailyItemsChart(metrics.daily_items || []);
+    renderRunOutcomesChart(metrics.daily_outcomes || []);
     renderWorkflowChart(metrics.workflow_runs || []);
     await loadRunHistory();
     updateDashboardUptime();

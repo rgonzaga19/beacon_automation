@@ -646,15 +646,22 @@ def dashboard_metrics():
         AutomationRun.finished_at.desc(), AutomationRun.id.desc()
     ).all()
     daily = {}
+    daily_items = {}
+    daily_outcomes = {}
     workflows = {}
     statuses = {"completed": 0, "partial": 0, "stopped": 0, "failed": 0}
     for offset in range(7):
         day = (now.date() - timedelta(days=6 - offset)).isoformat()
         daily[day] = 0
+        daily_items[day] = 0
+        daily_outcomes[day] = {status: 0 for status in statuses}
     for run in recent:
         day = run.finished_at.date().isoformat()
         if day in daily:
             daily[day] += 1
+            daily_items[day] += max(0, int(run.item_count or 0))
+            status = run.status if run.status in statuses else "failed"
+            daily_outcomes[day][status] += 1
         workflows[run.workflow] = workflows.get(run.workflow, 0) + 1
         statuses[run.status if run.status in statuses else "failed"] += 1
     total = len(recent)
@@ -666,6 +673,8 @@ def dashboard_metrics():
         "runs_30_days": total,
         "success_rate": round((successful / total) * 100) if total else None,
         "daily_runs": [{"date": day, "count": count} for day, count in daily.items()],
+        "daily_items": [{"date": day, "count": count} for day, count in daily_items.items()],
+        "daily_outcomes": [{"date": day, **outcomes} for day, outcomes in daily_outcomes.items()],
         "workflow_runs": [{"workflow": key, "count": value} for key, value in sorted(workflows.items())],
         "statuses": statuses,
     })
