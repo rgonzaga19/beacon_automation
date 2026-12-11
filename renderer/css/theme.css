@@ -319,7 +319,6 @@ textarea:focus, input:focus {
 .log-box {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   font-family: var(--font-ui);
   font-size: 12.5px;
   line-height: 1.7;
