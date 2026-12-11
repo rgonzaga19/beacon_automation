@@ -4267,6 +4267,38 @@ def _check_document_stop(stop_event):
         raise _DocumentStopRequested()
 
 
+def _leading_date_filename_match(filename, surname_tokens):
+    """Return day hints and an optional first-name token for date-first filenames."""
+    match = re.match(
+        r"^\s*(\d{1,2})(?:\s*-\s*(\d{1,2}))?\s+(.+?)\s*$",
+        Path(filename).stem,
+    )
+    if not match:
+        return None
+
+    first_day, last_day, name = match.groups()
+    first_day = int(first_day)
+    last_day = int(last_day) if last_day else first_day
+    if not 1 <= first_day <= last_day <= 31:
+        return None
+
+    tokens = [
+        _normalize(token)
+        for token in re.split(r"[\W_]+", name)
+        if _normalize(token) and not any(char.isdigit() for char in token)
+    ]
+    if len(tokens) < len(surname_tokens) or tokens[:len(surname_tokens)] != surname_tokens:
+        return None
+
+    month_tokens = {_normalize(month) for month in MONTHS}
+    document_tokens = {"AF", "AGREEMENT", "CF4", "COE", "CSF", "HDA", "OTH", "PBEF", "SOA", "TX"}
+    name_tokens = [
+        token for token in tokens[len(surname_tokens):]
+        if token not in month_tokens and token not in document_tokens
+    ]
+    return set(range(first_day, last_day + 1)), name_tokens[0] if name_tokens else ""
+
+
 def _run_document_automation(user_id, beacon_settings, files_root, relative_paths, transmittals, stop_event, run_id):
     run_started_at = utc_now()
     room_token = _emit_room.set(user_room(user_id))
@@ -4416,6 +4448,32 @@ def _run_document_automation(user_id, beacon_settings, files_root, relative_path
                                                 )
                                             except ValueError:
                                                 continue
+                    for relative in relative_paths:
+                        parts = Path(relative).parts
+                        if not parts:
+                            continue
+                        filename_match = _leading_date_filename_match(parts[-1], surname_tokens)
+                        if not filename_match:
+                            continue
+                        days, given_token = filename_match
+                        relative_posix = Path(relative).as_posix()
+                        matching_folders = [
+                            folder for folder in surname_matches
+                            if relative_posix.startswith(folder.rstrip("/") + "/")
+                        ]
+                        if matching_folders:
+                            folder = max(matching_folders, key=len)
+                        else:
+                            parent = Path(*parts[:-1]).as_posix()
+                            folder = f"{parent}::filename::{given_token or '_'.join(surname_tokens)}"
+                        match = surname_matches.setdefault(
+                            folder,
+                            {"given_token": "", "dates": set(), "days": set(), "files": set()},
+                        )
+                        match["files"].add(relative)
+                        match["days"].update(days)
+                        if not match["given_token"] and given_token:
+                            match["given_token"] = given_token
                     if len(surname_matches) > 1:
                         date_matches = {
                             folder: match for folder, match in surname_matches.items()

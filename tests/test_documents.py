@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.api import documents
+from server import _leading_date_filename_match
 
 
 class FakeResponse:
@@ -60,6 +61,25 @@ class DocumentNameTests(unittest.TestCase):
             documents.stored_document_name(document),
             "VERGARA 29 - TX_PDFA-1b.pdf",
         )
+
+
+class LeadingDateFilenameMatchTests(unittest.TestCase):
+    def test_matches_single_leading_day_before_surname(self):
+        self.assertEqual(
+            _leading_date_filename_match("15 GONZAGA SOA.pdf", ["GONZAGA"]),
+            ({15}, ""),
+        )
+
+    def test_matches_leading_day_range_and_ignores_document_type(self):
+        self.assertEqual(
+            _leading_date_filename_match("13-15 GONZAGA ROMEL TX.pdf", ["GONZAGA"]),
+            ({13, 14, 15}, "ROMEL"),
+        )
+
+    def test_rejects_nonmatching_or_invalid_leading_dates(self):
+        for filename in ("GONZAGA 15 SOA.pdf", "32 GONZAGA SOA.pdf", "15 VERGARA SOA.pdf"):
+            with self.subTest(filename=filename):
+                self.assertIsNone(_leading_date_filename_match(filename, ["GONZAGA"]))
 
 
 class UploadDocumentsTests(unittest.TestCase):
