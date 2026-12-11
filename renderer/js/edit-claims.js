@@ -15,6 +15,8 @@ const batchActionButtons = Array.from(document.querySelectorAll(".page-toolbar .
 const claimEditor = document.getElementById("claimEditor");
 const editorPatientNameText = document.getElementById("editorPatientNameText");
 const editorTransmittal = document.getElementById("editorTransmittal");
+const editorTransmittalRemarks = document.getElementById("editorTransmittalRemarks");
+const editorTransmittalRemarksCard = document.getElementById("editorTransmittalRemarksCard");
 const editorAdmissionDate = document.getElementById("editorAdmissionDate");
 const editorDischargeDate = document.getElementById("editorDischargeDate");
 const transmitAllButton = document.getElementById("transmitAllButton");
@@ -347,6 +349,7 @@ lookupForm.addEventListener("submit", async (event) => {
       }
       row.append(actionCell);
       row.dataset.transmittalNumber = claim.transmittal_number || "";
+      row.dataset.transmittalRemarks = claim.transmittal_remarks || "";
       row.dataset.transmittalStatus = claim.transmittal_status || "";
       [claim.transmittal_number, claim.patient_name, claim.member_name, claim.admission_date, claim.discharge_date, claim.status].forEach((value) => {
         const cell = document.createElement("td");
@@ -552,8 +555,17 @@ function updateEditorClaimContext() {
   const admissionDate = document.getElementById("editAdmissionDate").value;
   const dischargeDate = document.getElementById("editDischargeDate").value;
   editorTransmittal.textContent = `Transmittal ${activeEditClaim.transmittalNumber || "—"}`;
+  editorTransmittalRemarks.textContent = activeEditClaim.transmittalRemarks || "";
+  editorTransmittalRemarksCard.hidden = !activeEditClaim.transmittalRemarks;
   editorAdmissionDate.textContent = formatEditorDate(admissionDate);
   editorDischargeDate.textContent = formatEditorDate(dischargeDate);
+}
+
+function getTransmittalRemarks(transmittalId, claimId) {
+  const row = Array.from(claimsBody.querySelectorAll("tr[data-claim-row]")).find((claimRow) =>
+    claimRow.dataset.transmittalId === String(transmittalId)
+    && claimRow.dataset.claimId === String(claimId));
+  return row?.dataset.transmittalRemarks || "";
 }
 
 function populateDoctorFields() {
@@ -631,7 +643,14 @@ async function openClaimEditor(transmittalId, claimId, view = "cf2") {
   if (editorLoading) return;
   editorLoading = true;
   editorLoaded = false;
-  activeEditClaim = { transmittalId, claimId, view };
+  activeEditClaim = {
+    transmittalId,
+    claimId,
+    view,
+    transmittalRemarks: getTransmittalRemarks(transmittalId, claimId),
+  };
+  editorTransmittalRemarks.textContent = activeEditClaim.transmittalRemarks;
+  editorTransmittalRemarksCard.hidden = !activeEditClaim.transmittalRemarks;
   editorDirty = false;
   updateEditorNextButton();
   applyEditorView(view);
@@ -645,6 +664,7 @@ async function openClaimEditor(transmittalId, claimId, view = "cf2") {
     const data = await editorRequest(`/api/beacon/finalize-claims/${transmittalId}/${claimId}/edit`);
     editorPatientNameText.textContent = data.patient_name || "Draft claim";
     activeEditClaim.transmittalNumber = data.transmittal_number;
+    activeEditClaim.transmittalRemarks = data.transmittal_remarks ?? activeEditClaim.transmittalRemarks;
 
     setInputValue("editAdmissionDate", data.cf2.admission_date);
     setInputValue("editAdmissionTime", data.cf2.admission_time);

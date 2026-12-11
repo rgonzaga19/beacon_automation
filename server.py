@@ -2280,6 +2280,7 @@ def get_finalize_claims():
                         "transmittal_id": transmittal.get("id"),
                         "claim_id": claim.get("id"),
                         "transmittal_number": transmittal.get("transmittalNumber") or transmittal_number,
+                        "transmittal_remarks": transmittal.get("remarks") or "",
                         "transmittal_status": transmittal_status,
                         "claim_series": claim.get("claimSeriesLhio") or "",
                         "patient_name": form1.get("patientFullname") or "",
@@ -2620,6 +2621,7 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
         account_receivable_date_signed = cf2_pdf_date_signed or cached_pdf_date_signed
         return jsonify({
             "transmittal_number": transmittal.get("transmittalNumber") or "",
+            "transmittal_remarks": transmittal.get("remarks") or "",
             "claim_series": claim_row.get("claimSeriesLhio") or "",
             "patient_name": ((claim_row.get("phiccF1") or {}).get("patientFullname") or ""),
             "cf2": {
