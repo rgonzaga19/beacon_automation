@@ -2219,6 +2219,7 @@ def get_finalize_claims():
                 transmittal_number = str(transmittal.get("transmittalNumber") or "")
                 transmittal_status = transmittal.get("transmittalStatusDescription") or ""
                 claims = beacon_api.get_claims(transmittal.get("id"))
+                transmittal_claim_count = len(claims)
                 if patient_query:
                     claims = [claim for claim in claims if patient_matches(claim)]
                     if not claims:
@@ -2280,6 +2281,7 @@ def get_finalize_claims():
                         "transmittal_id": transmittal.get("id"),
                         "claim_id": claim.get("id"),
                         "transmittal_number": transmittal.get("transmittalNumber") or transmittal_number,
+                        "transmittal_claim_count": transmittal_claim_count,
                         "transmittal_remarks": transmittal.get("remarks") or "",
                         "transmittal_status": transmittal_status,
                         "claim_series": claim.get("claimSeriesLhio") or "",

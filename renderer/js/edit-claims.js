@@ -89,6 +89,7 @@ function updateSelectionControls() {
   });
   validateAllButton.disabled = !getClaimsForEligibilityValidation().length;
   finalizeAllButton.disabled = !getClaimsForBatchFinalization().length;
+  transmitAllButton.disabled = !areTransmittalGroupsComplete(getReadyTransmittalGroups().groups);
   resubmitAllButton.disabled = !areSelectedRowsResubmittable(selectedRows);
 }
 
@@ -349,6 +350,7 @@ lookupForm.addEventListener("submit", async (event) => {
       }
       row.append(actionCell);
       row.dataset.transmittalNumber = claim.transmittal_number || "";
+      row.dataset.transmittalClaimCount = String(claim.transmittal_claim_count || "");
       row.dataset.transmittalRemarks = claim.transmittal_remarks || "";
       row.dataset.transmittalStatus = claim.transmittal_status || "";
       [claim.transmittal_number, claim.patient_name, claim.member_name, claim.admission_date, claim.discharge_date, claim.status].forEach((value) => {
@@ -879,8 +881,9 @@ claimsBody.addEventListener("click", (event) => {
     const transmittalId = transmitButton.dataset.transmittalId;
     const transmittalRows = Array.from(claimsBody.querySelectorAll("tr[data-claim-row]"))
       .filter((item) => item.dataset.transmittalId === String(transmittalId));
-    if (transmittalRows.some((item) => !item.classList.contains("selected"))) {
-      setBeaconMessage(row, "Select every claim in this transmittal before submitting it.", true);
+    if (transmittalRows.some((item) => !item.classList.contains("selected"))
+      || !areTransmittalGroupsComplete(new Map([[String(transmittalId), transmittalRows]]))) {
+      setBeaconMessage(row, "Select every claim in a complete transmittal before submitting it.", true);
       return;
     }
     const transmittalNumber = row.dataset.transmittalNumber;
@@ -1134,6 +1137,17 @@ function getReadyTransmittalGroups() {
   return { rows, groups };
 }
 
+function areTransmittalGroupsComplete(groups) {
+  return groups.size > 0 && Array.from(groups.values()).every((rows) => {
+    const expectedCount = Number(rows[0]?.dataset.transmittalClaimCount);
+    const selectedIds = new Set(rows.map((row) => row.dataset.claimId).filter(Boolean));
+    return Number.isInteger(expectedCount)
+      && expectedCount > 0
+      && rows.length === expectedCount
+      && selectedIds.size === expectedCount;
+  });
+}
+
 function getFailedTransmittalGroups() {
   const rows = Array.from(claimsBody.querySelectorAll("tr[data-claim-row].selected"));
   const groups = new Map();
@@ -1147,10 +1161,18 @@ function getFailedTransmittalGroups() {
 }
 
 function areSelectedRowsResubmittable(rows) {
-  return rows.length > 0 && rows.every((row) =>
+  if (!rows.length || !rows.every((row) =>
     row.dataset.transmittalId
     && String(row.dataset.transmittalStatus || "").trim().toUpperCase() === "TRANSMIT ERROR"
-  );
+  )) return false;
+
+  const groups = new Map();
+  rows.forEach((row) => {
+    const transmittalId = row.dataset.transmittalId;
+    if (!groups.has(transmittalId)) groups.set(transmittalId, []);
+    groups.get(transmittalId).push(row);
+  });
+  return areTransmittalGroupsComplete(groups);
 }
 
 function closeTransmitAllConfirm(onKey) {
@@ -1956,9 +1978,9 @@ function showChangeArAllConfirm(claimCount, onConfirm) {
 }
 
 async function runTransmitAll() {
-  const { rows, groups } = getReadyTransmittalGroups();
-  if (!groups.size) {
-    setTransmitAllStatus("Select at least one ready claim in a DRAFT transmittal to transmit.", true);
+  const { groups } = getReadyTransmittalGroups();
+  if (!areTransmittalGroupsComplete(groups)) {
+    setTransmitAllStatus("Select every claim in each ready DRAFT transmittal to transmit.", true);
     return;
   }
 
@@ -2020,7 +2042,7 @@ async function runTransmitAll() {
 async function runResubmitAll() {
   const { groups } = getFailedTransmittalGroups();
   if (!groups.size) {
-    setTransmitAllStatus("Select only claims in TRANSMIT ERROR transmittals to resubmit.", true);
+    setTransmitAllStatus("Select every claim in each TRANSMIT ERROR transmittal to resubmit.", true);
     return;
   }
 
@@ -2272,8 +2294,8 @@ document.getElementById("copyTransmittalsButton").addEventListener("click", asyn
 
 transmitAllButton.addEventListener("click", () => {
   const { groups } = getReadyTransmittalGroups();
-  if (!groups.size) {
-    setTransmitAllStatus("Select at least one ready claim in a DRAFT transmittal to transmit.", true);
+  if (!areTransmittalGroupsComplete(groups)) {
+    setTransmitAllStatus("Select every claim in each ready DRAFT transmittal to transmit.", true);
     return;
   }
   const transmittalCount = groups.size;
@@ -2284,7 +2306,7 @@ transmitAllButton.addEventListener("click", () => {
 resubmitAllButton.addEventListener("click", () => {
   const { groups } = getFailedTransmittalGroups();
   if (!groups.size) {
-    setTransmitAllStatus("Select only claims in TRANSMIT ERROR transmittals to resubmit.", true);
+    setTransmitAllStatus("Select every claim in each TRANSMIT ERROR transmittal to resubmit.", true);
     return;
   }
   const transmittalCount = groups.size;

@@ -322,10 +322,12 @@ def validate_claim_eligibility(claim_id, transmittal_id, admission_date, dischar
             year=admission.year - 1, month=2, day=28
         )
 
+    # Keep this field reserved for the final PBEF number; the isFinal=0
+    # eligibility response may include a non-final tracking number.
     status_payload = {
         "Id": str(claim_id),
         "eligibilityIsOk": is_ok,
-        "eligibilityTrackingNumber": eligibility_result.get("trackingNumber") or "",
+        "eligibilityTrackingNumber": str(cf1.get("eligibilityTrackingNumber") or ""),
         "eligibilityRemainingDays": 45,
         "eligibleAsOf": eligible_as_of_date.strftime("%m-%d-%Y"),
         "eligibilityDocuments": [],
