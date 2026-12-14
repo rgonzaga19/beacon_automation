@@ -15,11 +15,6 @@ htmlcov/
 .ruff_cache/
 *.egg-info/
 /tests/
-!/tests/
-/tests/*
-!/tests/test_manual_encode_soa.py
-!/tests/test_cf2_time_parser.py
-!/tests/test_documents.py
 
 ###############################################################################
 # Virtual Environment
