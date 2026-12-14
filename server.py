@@ -2334,27 +2334,43 @@ def _beacon_edit_settings(user):
     return beacon_settings, auth_key
 
 
-def _require_draft_claim(transmittal_id, claim_id):
+def _require_claim_in_transmittal_status(transmittal_id, claim_id, allowed_statuses, error_message):
     transmittal = beacon_api.get_transmittal_by_id(transmittal_id) or {}
-    if str(transmittal.get("transmittalStatusDescription") or "").strip().casefold() != "draft":
-        raise ValueError("Only claims in a DRAFT transmittal can be edited here.")
+    status = str(transmittal.get("transmittalStatusDescription") or "").strip().casefold()
+    if status not in allowed_statuses:
+        raise ValueError(error_message)
     claims = beacon_api.get_claims(transmittal_id)
     claim = next((row for row in claims if str(row.get("id")) == str(claim_id)), None)
     if not claim:
         raise LookupError("This claim does not belong to the selected transmittal.")
     return transmittal, claim
+
+
+def _require_draft_claim(transmittal_id, claim_id):
+    return _require_claim_in_transmittal_status(
+        transmittal_id,
+        claim_id,
+        {"draft"},
+        "Only claims in a DRAFT transmittal can be changed here.",
+    )
+
+
+def _require_editable_claim(transmittal_id, claim_id):
+    return _require_claim_in_transmittal_status(
+        transmittal_id,
+        claim_id,
+        {"draft", "transmit error"},
+        "Only claims in a DRAFT or TRANSMIT ERROR transmittal can be edited here.",
+    )
 
 
 def _require_eligibility_claim(transmittal_id, claim_id, operation):
-    transmittal = beacon_api.get_transmittal_by_id(transmittal_id) or {}
-    status = str(transmittal.get("transmittalStatusDescription") or "").strip().casefold()
-    if status not in {"draft", "transmit error"}:
-        raise ValueError(f"Only DRAFT or TRANSMIT ERROR transmittals can be {operation}.")
-    claims = beacon_api.get_claims(transmittal_id)
-    claim = next((row for row in claims if str(row.get("id")) == str(claim_id)), None)
-    if not claim:
-        raise LookupError("This claim does not belong to the selected transmittal.")
-    return transmittal, claim
+    return _require_claim_in_transmittal_status(
+        transmittal_id,
+        claim_id,
+        {"draft", "transmit error"},
+        f"Only DRAFT or TRANSMIT ERROR transmittals can be {operation}.",
+    )
 
 
 @app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>", methods=["DELETE"])
@@ -2493,14 +2509,10 @@ def validate_finalize_claim_eligibility(transmittal_id, claim_id):
             discharge = cf2.get("dischargeDateTime") or claim.get("dischargeDateTime")
             if not admission or not discharge:
                 raise ValueError("Claim admission and discharge dates are required to revalidate eligibility.")
-            result = cf2_api.validate_claim_eligibility(
+            cf2_api.validate_claim_eligibility(
                 claim_id, transmittal_id, admission, discharge, force=True
             )
-            eligibility = result.get("eligibility") or {}
-            return jsonify({
-                "revalidated": True,
-                "tracking_number": eligibility.get("trackingNumber"),
-            })
+            return jsonify({"revalidated": True})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except LookupError as exc:
@@ -2519,17 +2531,16 @@ def finalize_finalize_claim(transmittal_id, claim_id):
     try:
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _transmittal, claim = _require_eligibility_claim(transmittal_id, claim_id, "finalized")
+            transmittal, claim = _require_eligibility_claim(transmittal_id, claim_id, "finalized")
             cf2 = cf2_api.get_cf2(claim_id) or claim.get("phiccF2") or {}
             admission = cf2.get("admissionDateTime") or claim.get("admissionDateTime")
             discharge = cf2.get("dischargeDateTime") or claim.get("dischargeDateTime")
             if not admission or not discharge:
                 raise ValueError("Claim admission and discharge dates are required to finalize eligibility.")
-            cf1 = cf2_api.get_cf1_summary(claim_id) or {}
-            if str(cf1.get("eligibilityTrackingNumber") or "").strip():
-                return jsonify({"skipped": True, "reason": "already_finalized"})
-
-            result = cf2_api.finalize_claim_eligibility(claim_id, transmittal_id, admission, discharge)
+            force = str(transmittal.get("transmittalStatusDescription") or "").strip().casefold() == "transmit error"
+            result = cf2_api.finalize_claim_eligibility(
+                claim_id, transmittal_id, admission, discharge, force=force
+            )
             return jsonify(result)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -2578,7 +2589,7 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
     try:
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            transmittal, claim_row = _require_draft_claim(transmittal_id, claim_id)
+            transmittal, claim_row = _require_editable_claim(transmittal_id, claim_id)
             cf2 = cf2_api.get_cf2(claim_id) or {}
             cf2_pdf = cf2_api.get_cf2_pdf_details(claim_id, cf2_api.get_client_id()) or {}
             signatories = cf2_api.get_esoa_signatories(claim_id) or {}
@@ -2692,7 +2703,7 @@ def get_finalize_claim_edit_data(transmittal_id, claim_id):
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:
         logger.error(f"Finalize Claims editor load failed for claim {claim_id}: {exc}")
-        return jsonify({"error": "Could not load this draft claim from Beacon."}), 502
+        return jsonify({"error": "Could not load this claim from Beacon."}), 502
 
 
 @app.route("/api/beacon/finalize-claims/<int:transmittal_id>/<int:claim_id>/cf2", methods=["POST"])
@@ -2715,7 +2726,7 @@ def save_finalize_claim_cf2(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             cf2 = cf2_api.get_cf2(claim_id)
             if not isinstance(cf2, dict) or not cf2:
                 raise RuntimeError("Beacon did not return the CF2 record.")
@@ -2809,7 +2820,7 @@ def save_finalize_claim_account_receivable(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
 
             pdf_data = cf2_api.get_cf2_pdf_details(claim_id, cf2_api.get_client_id())
             if not isinstance(pdf_data, dict) or not pdf_data:
@@ -2935,7 +2946,7 @@ def save_finalize_claim_patient_records(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             pdf_data_before_cf2_edit = cf2_api.get_cf2_pdf_details(
                 claim_id, cf2_api.get_client_id()
             )
@@ -3059,7 +3070,7 @@ def save_finalize_claim_doctor(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             doctors = cf2_api.get_doctors(claim_id) or []
             previous = next((d for d in doctors if selected_id and str(d.get("id")) == selected_id), None)
             if selected_id and not previous:
@@ -3150,7 +3161,7 @@ def save_finalize_claim_cf4_vitals(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             cache_key = (browser_session._context_key(), int(claim_id))
             # Do not send an editor-load snapshot back to Beacon; it may be
             # stale if another CF2/CF4 operation has happened since then.
@@ -3208,7 +3219,7 @@ def save_finalize_claim_cf4_text(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             cache_key = (browser_session._context_key(), int(claim_id))
             # Render keeps its worker alive across requests, so the CF4 object
             # loaded by the editor may still be cached when this save runs.
@@ -3274,7 +3285,7 @@ def save_finalize_claim_course_in_ward(transmittal_id, claim_id):
         beacon_settings, auth_key = _beacon_edit_settings(user)
         with browser_session.use_auth_context(beacon_settings, key=auth_key):
             browser_session.invalidate_auth_token()
-            _require_draft_claim(transmittal_id, claim_id)
+            _require_editable_claim(transmittal_id, claim_id)
             cache_key = (browser_session._context_key(), int(claim_id))
             # Render keeps its worker alive across requests, so the CF4 object
             # loaded by the editor may still be cached when this save runs.

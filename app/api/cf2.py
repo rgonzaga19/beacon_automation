@@ -351,7 +351,7 @@ def validate_claim_eligibility(claim_id, transmittal_id, admission_date, dischar
     }
 
 
-def finalize_claim_eligibility(claim_id, transmittal_id, admission_date, discharge_date):
+def finalize_claim_eligibility(claim_id, transmittal_id, admission_date, discharge_date, force=False):
     """Generate a final PBEF and save its tracking number to the claim.
 
     Mirrors the captured Edit Claims finalize flow: IsClaimEligible with
@@ -360,7 +360,8 @@ def finalize_claim_eligibility(claim_id, transmittal_id, admission_date, dischar
     cf1 = get_cf1_summary(claim_id)
     if not isinstance(cf1, dict) or not cf1:
         raise Cf2ApiError(f"GetPHICCF1Summary returned no usable data for claimId={claim_id}.")
-    if str(cf1.get("eligibilityTrackingNumber") or "").strip():
+    existing_tracking_number = str(cf1.get("eligibilityTrackingNumber") or "").strip()
+    if existing_tracking_number and not force:
         return {"skipped": True, "reason": "already_finalized"}
 
     identity = get_hospital_identity(transmittal_id)
@@ -417,7 +418,12 @@ def finalize_claim_eligibility(claim_id, transmittal_id, admission_date, dischar
         "dischargeDate": to_utc_midnight_iso(discharge),
     }
     saved = _put("/api/PHICClaim/EditPHICClaimEligibilityTrackingNumber", json_body=payload)
-    return {"skipped": False, "tracking_number": payload["eligibilityTrackingNumber"], "saved": saved}
+    return {
+        "skipped": False,
+        "tracking_number": payload["eligibilityTrackingNumber"],
+        "saved": saved,
+        "replaced_existing": bool(existing_tracking_number),
+    }
 
 
 def get_esoa_signatories(phic_claim_id):

@@ -324,28 +324,36 @@ lookupForm.addEventListener("submit", async (event) => {
       selectionCheckbox.type = "checkbox";
       selectionCheckbox.setAttribute("aria-label", `Select claim for ${claim.patient_name || "transmittal " + claim.transmittal_number}`);
       actionCell.append(selectionCheckbox);
-      if (claim.transmittal_id && claim.claim_id && statusClass(claim.transmittal_status) === "status-draft") {
+      const transmittalStatus = String(claim.transmittal_status || "").trim().toUpperCase();
+      const canEditClaim = ["DRAFT", "TRANSMIT ERROR"].includes(transmittalStatus);
+      const canTransmitClaim = transmittalStatus === "DRAFT";
+      if (claim.transmittal_id && claim.claim_id && (canEditClaim || canTransmitClaim)) {
         const actionButtons = document.createElement("div");
         actionButtons.className = "claims-row-actions";
-        const editButton = document.createElement("button");
-        editButton.className = "cyber-btn icon-btn";
-        editButton.type = "button";
-        editButton.innerHTML = EDIT_ICON_SVG;
-        editButton.title = "Edit";
-        editButton.dataset.transmittalId = claim.transmittal_id;
-        editButton.dataset.claimId = claim.claim_id;
-        editButton.dataset.action = "edit-claim";
-        editButton.setAttribute("aria-label", `Edit claim for ${claim.patient_name || "transmittal " + claim.transmittal_number}`);
-        const transmitButton = document.createElement("button");
-        transmitButton.className = "cyber-btn icon-btn";
-        transmitButton.type = "button";
-        transmitButton.innerHTML = TRANSMIT_ICON_SVG;
-        transmitButton.title = "Transmit";
-        transmitButton.dataset.transmittalId = claim.transmittal_id;
-        transmitButton.dataset.action = "transmit-claim";
-        transmitButton.dataset.state = "ready";
-        transmitButton.setAttribute("aria-label", `Transmit ${claim.transmittal_number}`);
-        actionButtons.append(editButton, transmitButton);
+        if (canEditClaim) {
+          const editButton = document.createElement("button");
+          editButton.className = "cyber-btn icon-btn";
+          editButton.type = "button";
+          editButton.innerHTML = EDIT_ICON_SVG;
+          editButton.title = "Edit";
+          editButton.dataset.transmittalId = claim.transmittal_id;
+          editButton.dataset.claimId = claim.claim_id;
+          editButton.dataset.action = "edit-claim";
+          editButton.setAttribute("aria-label", `Edit claim for ${claim.patient_name || "transmittal " + claim.transmittal_number}`);
+          actionButtons.append(editButton);
+        }
+        if (canTransmitClaim) {
+          const transmitButton = document.createElement("button");
+          transmitButton.className = "cyber-btn icon-btn";
+          transmitButton.type = "button";
+          transmitButton.innerHTML = TRANSMIT_ICON_SVG;
+          transmitButton.title = "Transmit";
+          transmitButton.dataset.transmittalId = claim.transmittal_id;
+          transmitButton.dataset.action = "transmit-claim";
+          transmitButton.dataset.state = "ready";
+          transmitButton.setAttribute("aria-label", `Transmit ${claim.transmittal_number}`);
+          actionButtons.append(transmitButton);
+        }
         actionCell.append(actionButtons);
       }
       row.append(actionCell);
@@ -2134,7 +2142,8 @@ async function runFinalizeAll() {
           setBeaconMessage(row, "Already finalized; no changes made.");
           skipped += 1;
         } else {
-          setBeaconMessage(row, `Final PBEF generated and saved (${result.tracking_number}).`);
+          const action = result.replaced_existing ? "Final PBEF regenerated and saved" : "Final PBEF generated and saved";
+          setBeaconMessage(row, `${action} (${result.tracking_number}).`);
           finalized += 1;
         }
       } catch (error) {
@@ -2175,12 +2184,11 @@ async function runValidateAll() {
       const row = rows[index];
       setTransmitAllStatus(`Revalidating claim ${index + 1} of ${rows.length}: ${row.dataset.transmittalNumber}...`);
       try {
-        const result = await editorRequest(`/api/beacon/finalize-claims/${row.dataset.transmittalId}/${row.dataset.claimId}/validate`, {
+        await editorRequest(`/api/beacon/finalize-claims/${row.dataset.transmittalId}/${row.dataset.claimId}/validate`, {
           method: "POST",
           body: JSON.stringify({}),
         }, true);
-        const trackingNumber = result.tracking_number ? ` (${result.tracking_number})` : "";
-        setBeaconMessage(row, `Eligibility revalidated${trackingNumber}.`);
+        setBeaconMessage(row, "Eligibility revalidated.");
         revalidated += 1;
       } catch (error) {
         setBeaconMessage(row, `Eligibility revalidation failed: ${error.message}`, true);
@@ -2236,7 +2244,7 @@ function showFinalizeAllConfirm(claimCount, onConfirm) {
     <div class="modal-overlay">
       <div class="modal-box">
         <h3>Confirm Batch Auto Finalize</h3>
-        <p>Generate a final PBEF for ${claimCount} selected claim${claimCount === 1 ? "" : "s"} in DRAFT or TRANSMIT ERROR transmittals, one at a time? Revalidate eligibility separately first. Claims already finalized will be skipped.</p>
+        <p>Generate a final PBEF for ${claimCount} selected claim${claimCount === 1 ? "" : "s"} in DRAFT or TRANSMIT ERROR transmittals, one at a time? Revalidate eligibility separately first. Existing PBEFs in TRANSMIT ERROR transmittals will be regenerated; already-finalized DRAFT claims will be skipped.</p>
         <div class="modal-actions">
           <button class="cyber-btn" id="finalizeAllCancelBtn" type="button">CANCEL</button>
           <button class="cyber-btn danger" id="finalizeAllConfirmBtn" type="button">YES, FINALIZE BATCH</button>
