@@ -19,6 +19,7 @@
         <div class="workspace-sidebar-top"><span>WORKSPACE</span><button id="workspaceSidebarCollapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar"><i class="workspace-sidebar-collapse-icon" data-lucide="chevron-left" data-icon-size="16" aria-hidden="true"></i></button></div>
         <nav class="workspace-nav">
           <button class="workspace-nav-link" type="button" data-workspace="dashboard" title="Dashboard"><i class="workspace-nav-icon" data-lucide="house" data-icon-size="20" aria-hidden="true"></i><span>Dashboard</span></button>
+          <button class="workspace-nav-link" type="button" data-workspace="manualEncode" title="Individual Encode"><i class="workspace-nav-icon" data-lucide="keyboard" data-icon-size="20" aria-hidden="true"></i><span>Individual Encode</span></button>
           <section class="workspace-nav-group">
             <button class="workspace-nav-link workspace-group-trigger" type="button" data-nav-group="soa" data-collapsed-workspace="soaExcel" data-collapsed-soa-tab="individual" aria-expanded="false" aria-controls="workspaceSoaSubnav" title="SOA Generator"><i class="workspace-nav-icon" data-lucide="file-spreadsheet" data-icon-size="20" aria-hidden="true"></i><span>SOA Generator</span><i class="workspace-group-chevron" data-lucide="plus" data-icon-size="16" aria-hidden="true"></i></button>
             <div class="workspace-subnav" id="workspaceSoaSubnav" hidden>
@@ -27,7 +28,7 @@
             </div>
           </section>
           <section class="workspace-nav-group">
-            <button class="workspace-nav-link workspace-group-trigger" type="button" data-nav-group="automation" data-collapsed-workspace="cf2" aria-expanded="false" aria-controls="workspaceAutomationSubnav" title="Automation"><i class="workspace-nav-icon" data-lucide="workflow" data-icon-size="20" aria-hidden="true"></i><span>Automation</span><i class="workspace-group-chevron" data-lucide="plus" data-icon-size="16" aria-hidden="true"></i></button>
+            <button class="workspace-nav-link workspace-group-trigger" type="button" data-nav-group="automation" data-collapsed-workspace="cf2" aria-expanded="false" aria-controls="workspaceAutomationSubnav" title="Batch Automation"><i class="workspace-nav-icon" data-lucide="workflow" data-icon-size="20" aria-hidden="true"></i><span>Batch Automation</span><i class="workspace-group-chevron" data-lucide="plus" data-icon-size="16" aria-hidden="true"></i></button>
             <div class="workspace-subnav" id="workspaceAutomationSubnav" hidden>
               <button class="workspace-nav-link" type="button" data-workspace="cf2"><i class="workspace-nav-icon" data-lucide="file-text" data-icon-size="20" aria-hidden="true"></i><span>Claim Form 2</span></button>
               <button class="workspace-nav-link" type="button" data-workspace="uploadSoa"><i class="workspace-nav-icon" data-lucide="upload" data-icon-size="20" aria-hidden="true"></i><span>Upload SOA</span></button>
@@ -37,7 +38,6 @@
           </section>
           <button class="workspace-nav-link" type="button" data-workspace="editClaims" title="Edit claims"><i class="workspace-nav-icon" data-lucide="file-pen-line" data-icon-size="20" aria-hidden="true"></i><span>Edit Claims</span></button>
           <button class="workspace-nav-link" type="button" data-workspace="runAll" title="Run full workflow"><i class="workspace-nav-icon" data-lucide="play" data-icon-size="20" aria-hidden="true"></i><span>Run Full Workflow</span></button>
-          <button class="workspace-nav-link" type="button" data-workspace="manualEncode" title="Manual Encode"><i class="workspace-nav-icon" data-lucide="keyboard" data-icon-size="20" aria-hidden="true"></i><span>Manual Encode</span></button>
           <section class="workspace-nav-group">
             <button class="workspace-nav-link workspace-group-trigger" type="button" data-nav-group="tools" data-collapsed-workspace="autoRename" aria-expanded="false" aria-controls="workspaceToolsSubnav" title="Other tools"><i class="workspace-nav-icon" data-lucide="wrench" data-icon-size="20" aria-hidden="true"></i><span>Other Tools</span><i class="workspace-group-chevron" data-lucide="plus" data-icon-size="16" aria-hidden="true"></i></button>
             <div class="workspace-subnav" id="workspaceToolsSubnav" hidden>
@@ -67,7 +67,7 @@
           <form class="workspace-search" id="workspaceSearchForm" role="search">
             <i class="workspace-header-icon" data-lucide="search" data-icon-size="16" aria-hidden="true"></i>
             <input id="workspaceSearchInput" type="search" list="workspaceSearchOptions" placeholder="Search tools, patients, or transmittal #" aria-label="Search tools, patients, or transmittal number" autocomplete="off">
-            <datalist id="workspaceSearchOptions"><option value="Dashboard"></option><option value="SOA Generator"></option><option value="Claim Form 2"></option><option value="Upload SOA"></option><option value="Claim Form 4"></option><option value="Upload Documents"></option><option value="Edit Claims"></option><option value="Run Full Workflow"></option><option value="Manual Encode"></option><option value="PDF Auto Rename"></option><option value="PDF Splitter"></option><option value="PDF Editor"></option><option value="DTR Generator"></option><option value="Team Chat"></option><option value="Settings"></option></datalist>
+            <datalist id="workspaceSearchOptions"><option value="Dashboard"></option><option value="SOA Generator"></option><option value="Claim Form 2"></option><option value="Upload SOA"></option><option value="Claim Form 4"></option><option value="Upload Documents"></option><option value="Edit Claims"></option><option value="Run Full Workflow"></option><option value="Individual Encode"></option><option value="PDF Auto Rename"></option><option value="PDF Splitter"></option><option value="PDF Editor"></option><option value="DTR Generator"></option><option value="Team Chat"></option><option value="Settings"></option></datalist>
           </form>
           <div class="workspace-header-spacer"></div>
           <button class="workspace-notification-trigger" id="workspaceUsersLink" type="button" aria-label="User Management" title="User Management" hidden><i class="workspace-header-icon" data-lucide="users-round" data-icon-size="16" aria-hidden="true"></i></button>
@@ -102,7 +102,7 @@
         <iframe class="workspace-frame active" data-workspace-frame="dashboard" src="dashboard-home.html" title="Dashboard"></iframe>
         <iframe class="workspace-frame" data-workspace-frame="soaExcel" title="SOA Generator"></iframe>
         <iframe class="workspace-frame" data-workspace-frame="cf2" title="Claim Form 2"></iframe>
-        <iframe class="workspace-frame" data-workspace-frame="manualEncode" title="Manual Encode"></iframe>
+        <iframe class="workspace-frame" data-workspace-frame="manualEncode" title="Individual Encode"></iframe>
         <iframe class="workspace-frame" data-workspace-frame="uploadSoa" title="Upload SOA"></iframe>
         <iframe class="workspace-frame" data-workspace-frame="cf4" title="Claim Form 4"></iframe>
         <iframe class="workspace-frame" data-workspace-frame="uploadDocuments" title="Upload Documents"></iframe>
