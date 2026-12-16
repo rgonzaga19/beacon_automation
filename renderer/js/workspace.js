@@ -22,7 +22,7 @@ const workspaceLabels = {
   manualEncode: "Individual Encode",
   uploadSoa: "Upload SOA",
   cf4: "Claim Form 4",
-  uploadDocuments: "Upload Documents",
+  uploadDocuments: "Upload PHIC Documents",
   editClaims: "Edit Claims",
   runAll: "Run Full Workflow",
   autoRename: "PDF Auto Rename",
